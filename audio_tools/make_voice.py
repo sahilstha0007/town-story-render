@@ -41,11 +41,14 @@ KOKORO_FILES = {
 }
 
 
-def edge(text, voice, speed, out_dir):
+def edge(text, voice, speed, out_dir, pitch=None):
     import edge_tts
     rate = "%+d%%" % round((speed - 1.0) * 100)
     path = os.path.join(out_dir, "vo_raw.mp3")
-    asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(path))
+    kw = dict(rate=rate)
+    if pitch:   # settings.json voice.pitch, e.g. "+25Hz" = funny pitched narrator
+        kw["pitch"] = pitch
+    asyncio.run(edge_tts.Communicate(text, voice, **kw).save(path))
     if os.path.getsize(path) < 2000:
         raise RuntimeError("Microsoft sent back an empty voice file")
     return path
@@ -104,6 +107,8 @@ def make(clip, provider=None, voice=None, speed=None):
     provider = provider or cfg.get("provider", "edge")
     speed = float(speed or cfg.get("speed", 1.1))
     text = open(os.path.join(clip, "script.txt"), encoding="utf8").read().strip()
+    import re
+    text = re.sub(r"(?i)\bhuss\b", "hass", text)   # house rule: chant is pronounced "hass hass"
     out_dir = os.path.join(clip, "audio")
     os.makedirs(out_dir, exist_ok=True)
     for old in ("vo_raw.mp3", "vo_raw.wav"):
@@ -114,7 +119,7 @@ def make(clip, provider=None, voice=None, speed=None):
         v = (voice or cfg.get(p + "_voice")) if i == 0 else cfg.get(p + "_voice")
         v = (v or DEFAULT_VOICE[p]).split(" ")[0]
         try:
-            path = PROVIDERS[p](text, v, speed, out_dir)
+            path = PROVIDERS[p](text, v, speed, out_dir, pitch=cfg.get("pitch")) if p == "edge" else PROVIDERS[p](text, v, speed, out_dir)
             print("voice made with %s (%s) -> %s" % (p, v, path))
             return path
         except Exception as e:  # noqa: BLE001  (try the next free one)
