@@ -1,0 +1,653 @@
+{
+ "cast": {
+  "junio": "junio",
+  "sana": "sana",
+  "odo": "odo"
+ },
+ "beats": [
+  {
+   "text": "In this town, every compliment you give makes that person float.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -2,
+     0.5,
+     15
+    ],
+    "sana": [
+     2.5,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "sana",
+     "do": "fly",
+     "h": 2.2,
+     "at": 0,
+     "dur": 0.5
+    },
+    {
+     "who": "junio",
+     "do": "point",
+     "xy": [
+      2.5,
+      0.5
+     ],
+     "at": "w3"
+    },
+    {
+     "who": "sana",
+     "do": "face",
+     "face": "shock",
+     "at": "w5"
+    },
+    {
+     "who": "junio",
+     "do": "face",
+     "face": "smug",
+     "at": "w6"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "sana",
+     "size": "medium",
+     "height": "chest",
+     "az": -10,
+     "at": "w5"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "not_shown": {
+    "give": "the compliment is spoken praise; staged as Junio pointing at Sana as she floats"
+   }
+  },
+  {
+   "text": "Junio gave compliments all day long.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -2,
+     0.5,
+     15
+    ],
+    "sana": [
+     2.5,
+     0.5,
+     -15
+    ]
+   },
+   "flying": {
+    "sana": 2.2
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "wave",
+     "at": "w2"
+    },
+    {
+     "who": "sana",
+     "do": "face",
+     "face": "happy",
+     "at": "w3"
+    }
+   ],
+   "shots": [
+    {
+     "on": "sana",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "not_shown": {
+    "gave": "same spoken praise, staged as Junio waving at the floating Sana"
+   }
+  },
+  {
+   "text": "He told Sana her shoes were cool.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -2,
+     0.5,
+     15
+    ],
+    "sana": [
+     2.5,
+     0.5,
+     -15
+    ]
+   },
+   "flying": {
+    "sana": 2.2
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "point",
+     "xy": [
+      2.5,
+      0.5
+     ],
+     "at": "w3"
+    },
+    {
+     "who": "sana",
+     "do": "fly",
+     "h": 3.2,
+     "at": "w5",
+     "dur": 0.5
+    },
+    {
+     "who": "sana",
+     "do": "face",
+     "face": "joy",
+     "at": "w6"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "sana",
+     "size": "medium",
+     "height": "chest",
+     "az": -10,
+     "at": "w5"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "He told Sana she was the bravest kid in town.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -2,
+     0.5,
+     15
+    ],
+    "sana": [
+     2.5,
+     0.5,
+     -15
+    ]
+   },
+   "flying": {
+    "sana": 3.2
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "wave",
+     "at": "w3"
+    },
+    {
+     "who": "sana",
+     "do": "fly",
+     "h": 4.0,
+     "at": "w6",
+     "dur": 0.5
+    },
+    {
+     "who": "sana",
+     "do": "face",
+     "face": "joy",
+     "at": "w7"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "sana",
+     "size": "medium",
+     "height": "chest",
+     "az": -10,
+     "at": "w6"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "He told Odo the park looked amazing.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -3,
+     0.5,
+     15
+    ],
+    "sana": [
+     1,
+     0.5,
+     -15
+    ],
+    "odo": [
+     5,
+     0.5,
+     -10
+    ]
+   },
+   "flying": {
+    "sana": 4.0
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "point",
+     "xy": [
+      5,
+      0.5
+     ],
+     "at": "w3"
+    },
+    {
+     "who": "odo",
+     "do": "fly",
+     "h": 2.0,
+     "at": "w5",
+     "dur": 0.5
+    },
+    {
+     "who": "odo",
+     "do": "face",
+     "face": "shock",
+     "at": "w6"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "odo",
+     "size": "medium",
+     "height": "chest",
+     "az": -10,
+     "at": "w5"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "But Junio never floated. Not once.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -3,
+     0.5,
+     15
+    ],
+    "sana": [
+     1,
+     0.5,
+     -15
+    ],
+    "odo": [
+     5,
+     0.5,
+     -10
+    ]
+   },
+   "flying": {
+    "sana": 4.0,
+    "odo": 2.0
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "face",
+     "face": "sad",
+     "at": "w2"
+    },
+    {
+     "who": "junio",
+     "do": "look",
+     "turn": -20,
+     "at": "w4"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "So he complimented everybody in the park.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -3,
+     0.5,
+     15
+    ],
+    "sana": [
+     1,
+     0.5,
+     -15
+    ],
+    "odo": [
+     5,
+     0.5,
+     -10
+    ]
+   },
+   "flying": {
+    "sana": 4.0,
+    "odo": 2.0
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "wave",
+     "at": "w3"
+    },
+    {
+     "who": "sana",
+     "do": "fly",
+     "h": 5.0,
+     "at": "w5",
+     "dur": 0.6
+    },
+    {
+     "who": "odo",
+     "do": "fly",
+     "h": 3.2,
+     "at": "w6",
+     "dur": 0.6
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ],
+   "life": [
+    3,
+    2
+   ]
+  },
+  {
+   "text": "The whole park stopped and stared.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -3,
+     0.5,
+     15
+    ],
+    "sana": [
+     1,
+     0.5,
+     -15
+    ],
+    "odo": [
+     5,
+     0.5,
+     -10
+    ]
+   },
+   "flying": {
+    "sana": 5.0,
+    "odo": 3.2
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "face",
+     "face": "shock",
+     "at": "w3"
+    },
+    {
+     "who": "sana",
+     "do": "wave",
+     "at": "w4"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "high",
+     "az": 0,
+     "at": 0
+    }
+   ],
+   "life": [
+    3,
+    2
+   ]
+  },
+  {
+   "text": "Then Sana shouted a compliment back at him.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -3,
+     0.5,
+     15
+    ],
+    "sana": [
+     1,
+     0.5,
+     -15
+    ]
+   },
+   "flying": {
+    "sana": 5.0
+   },
+   "do": [
+    {
+     "who": "sana",
+     "do": "point",
+     "xy": [
+      -3,
+      0.5
+     ],
+     "at": "w4"
+    },
+    {
+     "who": "junio",
+     "do": "look",
+     "turn": 20,
+     "at": "w5"
+    },
+    {
+     "who": "junio",
+     "do": "face",
+     "face": "shock",
+     "at": "w6"
+    }
+   ],
+   "shots": [
+    {
+     "on": "sana",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "junio",
+     "size": "medium",
+     "height": "chest",
+     "az": 10,
+     "at": "w5"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "Junio, you are awesome!",
+   "set": "park",
+   "place": {
+    "junio": [
+     -3,
+     0.5,
+     15
+    ],
+    "sana": [
+     1,
+     0.5,
+     -15
+    ]
+   },
+   "flying": {
+    "sana": 5.0
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "fly",
+     "h": 2.5,
+     "at": "w3",
+     "dur": 0.5
+    },
+    {
+     "who": "junio",
+     "do": "face",
+     "face": "joy",
+     "at": "w4"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ],
+   "sfx": [
+    [
+     "sparkle",
+     "w3",
+     0.5
+    ]
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "And up he went. Higher than everybody.",
+   "set": "park",
+   "place": {
+    "junio": [
+     -3,
+     0.5,
+     15
+    ],
+    "sana": [
+     1,
+     0.5,
+     -15
+    ],
+    "odo": [
+     5,
+     0.5,
+     -10
+    ]
+   },
+   "flying": {
+    "junio": 2.5,
+    "sana": 5.0,
+    "odo": 3.2
+   },
+   "do": [
+    {
+     "who": "junio",
+     "do": "fly",
+     "h": 5.5,
+     "at": "w3",
+     "dur": 0.7
+    },
+    {
+     "who": "junio",
+     "do": "face",
+     "face": "joy",
+     "at": "w4"
+    },
+    {
+     "who": "sana",
+     "do": "wave",
+     "at": "w5"
+    }
+   ],
+   "shots": [
+    {
+     "on": "junio",
+     "size": "wide",
+     "height": "high",
+     "az": 0,
+     "at": 0
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  }
+ ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "odo",
+  "role": "the park keeper",
+  "height": 1.15,
+  "body_colors": {
+    "head": "#EAB892",
+    "torso": "#EAB892",
+    "left_arm": "#EAB892",
+    "right_arm": "#EAB892",
+    "left_leg": "#EAB892",
+    "right_leg": "#EAB892"
+  },
+  "face": "assets/generated/faces_classic/neutral.png",
+  "accessories": [
+    74671705389941,
+    17844708555
+  ],
+  "shirt": 11871465972,
+  "pants": 6432414011
+}

@@ -1,0 +1,19 @@
+{
+  "name": "sana",
+  "role": "Junio best friend, first to float",
+  "height": 1.0,
+  "body_colors": {
+    "head": "#A0704B",
+    "torso": "#A0704B",
+    "left_arm": "#A0704B",
+    "right_arm": "#A0704B",
+    "left_leg": "#A0704B",
+    "right_leg": "#A0704B"
+  },
+  "face": "assets/generated/faces_classic/neutral.png",
+  "accessories": [
+    82563746282309
+  ],
+  "shirt": 5048723987,
+  "pants": 7183105222
+}
