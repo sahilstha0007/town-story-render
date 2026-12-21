@@ -1,0 +1,19 @@
+{
+  "name": "niko",
+  "role": "the kid who lies about everything",
+  "height": 1.05,
+  "body_colors": {
+    "head": "#A0704B",
+    "torso": "#A0704B",
+    "left_arm": "#A0704B",
+    "right_arm": "#A0704B",
+    "left_leg": "#A0704B",
+    "right_leg": "#A0704B"
+  },
+  "face": "assets/generated/faces_classic/neutral.png",
+  "accessories": [
+    119537025570923
+  ],
+  "shirt": 18276582793,
+  "pants": 6148824386
+}

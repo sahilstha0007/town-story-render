@@ -882,9 +882,13 @@ def _midground(B, rng, night):
 
 
 def _models():
-    sys.path.insert(0, os.path.join(ROOT, "blender"))
-    import props as rbx_props   # blender/props.py: converted Roblox models (reused, not modified)
-    return rbx_props
+    # blender/props.py: converted Roblox models. Load by path: plain "import props"
+    # now resolves to bounce/render/props.py (R15 grip props), which has no place().
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("rbx_props", os.path.join(ROOT, "blender", "props.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 # ------------------------------------------------------------------ sets

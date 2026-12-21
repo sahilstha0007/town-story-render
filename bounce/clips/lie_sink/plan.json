@@ -1,0 +1,708 @@
+{
+ "cast": {
+  "niko": "niko",
+  "tara": "tara",
+  "msoka": "msoka"
+ },
+ "beats": [
+  {
+   "text": "In this town, every lie makes you sink.",
+   "set": "school_front",
+   "place": {
+    "niko": [
+     0,
+     0.5,
+     15
+    ],
+    "tara": [
+     4,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 1.0,
+     "at": 0,
+     "dur": 0.4
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "shock",
+     "at": "w6"
+    },
+    {
+     "who": "tara",
+     "do": "face",
+     "face": "shock",
+     "at": "w6"
+    }
+   ],
+   "sfx": [
+    [
+     "thud",
+     "w0",
+     0.5
+    ]
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "niko",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    }
+   ]
+  },
+  {
+   "text": "Niko lied about everything.",
+   "set": "school_front",
+   "place": {
+    "niko": [
+     0,
+     0.5,
+     15,
+     0.8
+    ],
+    "tara": [
+     4.5,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "smug",
+     "at": "w2"
+    },
+    {
+     "who": "tara",
+     "do": "point",
+     "xy": [
+      0,
+      0.5
+     ],
+     "at": "w3"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "niko",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "tara",
+     "size": "medium",
+     "height": "chest",
+     "az": -15,
+     "at": "w3"
+    }
+   ]
+  },
+  {
+   "text": "He told Tara his homework was done.",
+   "set": "school_front",
+   "place": {
+    "niko": [
+     -1.5,
+     0.5,
+     15,
+     0.8
+    ],
+    "tara": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "hold",
+     "item": "homework",
+     "at": 0
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "smug",
+     "at": "w4"
+    },
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 1.2,
+     "at": "w6",
+     "dur": 0.35
+    },
+    {
+     "who": "tara",
+     "do": "face",
+     "face": "worried",
+     "at": "w6"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "It was not done. He sank to his knees.",
+   "set": "school_front",
+   "place": {
+    "niko": [
+     -1.5,
+     0.5,
+     15,
+     1.2
+    ],
+    "tara": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "hold",
+     "item": "homework",
+     "at": 0
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "worried",
+     "at": "w3"
+    },
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 1.4,
+     "at": "w5",
+     "dur": 0.35
+    },
+    {
+     "who": "tara",
+     "do": "face",
+     "face": "shock",
+     "at": "w5"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "He told Tara he won the game last night.",
+   "set": "park",
+   "place": {
+    "niko": [
+     -2,
+     0.5,
+     15,
+     1.4
+    ],
+    "tara": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "hold",
+     "item": "controller",
+     "at": 0
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "smug",
+     "at": "w4"
+    },
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 1.7,
+     "at": "w5",
+     "dur": 0.35
+    },
+    {
+     "who": "tara",
+     "do": "face",
+     "face": "worried",
+     "at": "w6"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "niko",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "tara",
+     "size": "medium",
+     "height": "chest",
+     "az": -15,
+     "at": "w5"
+    }
+   ]
+  },
+  {
+   "text": "He had never even played.",
+   "set": "park",
+   "place": {
+    "niko": [
+     -2,
+     0.5,
+     15,
+     1.7
+    ],
+    "tara": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "hold",
+     "item": "controller",
+     "at": 0
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "worried",
+     "at": "w2"
+    },
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 1.9,
+     "at": "w4",
+     "dur": 0.35
+    },
+    {
+     "who": "tara",
+     "do": "face",
+     "face": "shock",
+     "at": "w5"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ]
+  },
+  {
+   "text": "He told Ms. Oka he finished it last night.",
+   "set": "school_hall",
+   "place": {
+    "niko": [
+     -1.5,
+     0.5,
+     15,
+     1.9
+    ],
+    "msoka": [
+     3.5,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "hold",
+     "item": "homework",
+     "at": 0
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "smug",
+     "at": "w4"
+    },
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 2.4,
+     "at": "w5",
+     "dur": 0.4
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "worried",
+     "at": "w7"
+    },
+    {
+     "who": "msoka",
+     "do": "face",
+     "face": "angry",
+     "at": "w6"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "niko",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "msoka",
+     "size": "medium",
+     "height": "chest",
+     "az": -15,
+     "at": "w4"
+    }
+   ]
+  },
+  {
+   "text": "Ms. Oka asked one more question.",
+   "set": "school_hall",
+   "place": {
+    "niko": [
+     -1.5,
+     0.5,
+     15,
+     2.4
+    ],
+    "msoka": [
+     3.5,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "msoka",
+     "do": "point",
+     "xy": [
+      -1.5,
+      0.5
+     ],
+     "at": "w4"
+    },
+    {
+     "who": "msoka",
+     "do": "face",
+     "face": "angry",
+     "at": "w2"
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "worried",
+     "at": "w4"
+    }
+   ],
+   "life": [
+    2,
+    0
+   ]
+  },
+  {
+   "text": "Did you finish it at all, Niko?",
+   "set": "school_hall",
+   "place": {
+    "niko": [
+     -1.5,
+     0.5,
+     15,
+     2.4
+    ],
+    "msoka": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "msoka",
+     "do": "face",
+     "face": "angry",
+     "at": 0
+    },
+    {
+     "who": "msoka",
+     "do": "point",
+     "xy": [
+      -1.5,
+      0.5
+     ],
+     "at": "w2"
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "shock",
+     "at": "w5"
+    }
+   ],
+   "life": [
+    3,
+    1
+   ]
+  },
+  {
+   "text": "So Niko told the truth. He had not started it.",
+   "set": "school_hall",
+   "place": {
+    "niko": [
+     -1.5,
+     0.5,
+     15,
+     2.4
+    ],
+    "msoka": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 0,
+     "at": "w3",
+     "dur": 0.5
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "happy",
+     "at": "w6"
+    },
+    {
+     "who": "msoka",
+     "do": "face",
+     "face": "happy",
+     "at": "w7"
+    }
+   ],
+   "sfx": [
+    [
+     "sparkle",
+     "w3",
+     0.5
+    ]
+   ],
+   "life": [
+    3,
+    1
+   ]
+  },
+  {
+   "text": "He said sorry. He did his homework at lunch.",
+   "set": "cafeteria",
+   "place": {
+    "niko": [
+     -1.5,
+     0.5,
+     15
+    ],
+    "tara": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "niko",
+     "do": "hold",
+     "item": "homework",
+     "at": 0
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "happy",
+     "at": "w3"
+    },
+    {
+     "who": "tara",
+     "do": "wave",
+     "at": "w5"
+    }
+   ],
+   "life": [
+    3,
+    1
+   ],
+   "shots": [
+    {
+     "on": "niko",
+     "size": "medium",
+     "height": "chest",
+     "az": 5,
+     "at": 0
+    },
+    {
+     "on": "tara",
+     "size": "medium",
+     "height": "chest",
+     "az": -10,
+     "at": "w5"
+    }
+   ]
+  },
+  {
+   "text": "Now Tara asks him easy questions every day.",
+   "set": "park",
+   "place": {
+    "niko": [
+     -2,
+     0.5,
+     15
+    ],
+    "tara": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "tara",
+     "do": "point",
+     "xy": [
+      -2,
+      0.5
+     ],
+     "at": "w3"
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "smug",
+     "at": "w4"
+    },
+    {
+     "who": "niko",
+     "do": "nod",
+     "at": "w6"
+    }
+   ],
+   "life": [
+    2,
+    1
+   ],
+   "shots": [
+    {
+     "on": "niko",
+     "size": "wide",
+     "height": "chest",
+     "az": 0,
+     "at": 0
+    },
+    {
+     "on": "tara",
+     "size": "medium",
+     "height": "chest",
+     "az": -15,
+     "at": "w5"
+    }
+   ]
+  },
+  {
+   "text": "Do you ever lie? Niko said no. And down he went.",
+   "set": "park",
+   "place": {
+    "niko": [
+     -2,
+     0.5,
+     15
+    ],
+    "tara": [
+     3,
+     0.5,
+     -15
+    ]
+   },
+   "do": [
+    {
+     "who": "tara",
+     "do": "face",
+     "face": "happy",
+     "at": 0
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "smug",
+     "at": "w5"
+    },
+    {
+     "who": "niko",
+     "do": "sink",
+     "to": 1.2,
+     "at": "w6",
+     "dur": 0.35
+    },
+    {
+     "who": "niko",
+     "do": "face",
+     "face": "shock",
+     "at": "w7"
+    },
+    {
+     "who": "tara",
+     "do": "face",
+     "face": "shock",
+     "at": "w8"
+    }
+   ],
+   "sfx": [
+    [
+     "thud",
+     "w6",
+     0.5
+    ]
+   ],
+   "life": [
+    2,
+    1
+   ]
+  }
+ ]
+}
