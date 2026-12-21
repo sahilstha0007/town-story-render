@@ -51,6 +51,8 @@ def segment(bake, base, set_name, prev_set=None):
         t = e["t"]
         if t < 0 or t >= dur:
             continue
+        if not e.get("actor"):   # timeline events (cut/emote/...) carry no actor; foley only does actor sounds
+            continue
         fr = _frame(bake, t)
         a, loc = _att(fr, e["actor"])
         if not a:
