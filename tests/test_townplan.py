@@ -181,7 +181,7 @@ class TestTownplan(unittest.TestCase):
         lanes = tp._lane_rects()
         walk = [(a[1], a[2], b[1], b[2]) for a, b in zip(tp.WALK, tp.WALK[1:])]
 
-        # Existing street furniture coordinates from pokhara_town.py.
+        # Existing street furniture coordinates from pokhara.py.
         furniture = []
         for bx in (-125.0, -90.0, -60.0, -34.0, 34.0, 60.0, 90.0, 125.0):
             furniture.append(("bench", (bx - 1.9, -7.3, bx + 1.9, -6.5)))

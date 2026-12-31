@@ -3,7 +3,7 @@
 The easiest way: **tell Claude who you want** ("make a gym coach with a beard and a red shirt"). It runs everything
 below for you. This page is for when you're curious, or want to use your own Roblox clothes.
 
-**33 characters come ready to use.** See them all in `assets/cast_lineup.jpg`, or list them:
+**126 classic characters come ready to use** (plus 11 built R15 characters — see **R15 Cast** below). See them all in `assets/cast_lineup.jpg`, or list them:
 
 ```
 python make_video.py cast
@@ -132,28 +132,33 @@ asset. See [SAHIL.md](SAHIL.md) §7 for that recipe and its limits.
 
 ## R15 Cast (`assets/avatars_r15/`)
 
-R15 avatars live in `assets/avatars_r15/<name>/` (checked first by the renderer before `assets/avatars_classic/`), shaped with distinct masculine V-taper/bulky/chubby or feminine silhouettes (`tools/r15_rig.py`), conform-wrapped 3D clothing shells & glasses (`tools/r15_clothes.py`), sculpted ribbon hairstyles (`tools/r15_hair_styles.py`), and `1024x1024` Manhwa expression sheets (`tools/lookism_r15_paint.py`).
+R15 avatars live in `assets/avatars_r15/<name>/` (checked first by the renderer before `assets/avatars_classic/`), shaped with distinct silhouettes (`tools/r15_rig.py`), conform-wrapped 3D clothing shells & glasses (`tools/r15_clothes.py`), sculpted ribbon hairstyles (`tools/r15_hair_styles.py`), and `1024x1024` expression sheets (`tools/lookism_r15_paint.py`).
+
+Built-in cast (`tools/r15_female.py` `FEMALE_CAST`; `tools/r15_male.py` ships presets only):
 
 | ID | Build / Preset | Hair Style (`r15_hair_styles.py`) | 3D Outfit / Signature Details (`r15_clothes.py` + `paint`) |
 |---|---|---|---|
-| `prashna_r15` | female template (`1.00`) | `PrashnaHairR15` (espresso) | Polka-dot dress, 3D white collar, clean `limb_dress_legs.png` |
-| `daniel_r15` | male `chubby` (`0.89`) | `messy_bowl` (dark) | Soft cheeks, round 3D glasses, J High white shirt & collar |
-| `daniel_new_r15` | male `model_athletic` (`1.05`) | `two_block` (jet black) | V-jaw, J High blazer, white shirt, 3D tie |
-| `logan_r15` | male `heavy_bulky` (`1.12`) | `logan_pomp` (blonde) | Barrel chest, open jacket, untucked tee, brow scar, smirk |
-| `zack_r15` | male `model_athletic` (`1.04`) | `spiky_undercut` (black) | Open white/black jacket, taped boxer knuckles, chin mark |
-| `vasco_r15` | male `muscular_tall` (`1.10`) | `pompadour_tall` (black) | Broad V-taper, dark bomber + white tee V, goatee, forearm tattoos |
-| `beom_r15` | male `slim_nerd` (`0.96`) | `tidy_part` (dark) | Round 3D glasses, white shirt, 3D navy tie |
-| `gun_r15` | male `muscular_tall` (`1.08`) | `slick_back` (black + strays) | Pitch-black UI sclera + white iris ring, dark blazer, chest ink |
-| `james_r15` | male `model_athletic` (`1.05`) | `pink_curtain` (pastel pink) | White designer blazer, dark 3D turtleneck |
-| `johan_r15` | male `model_athletic` (`1.02`) | `shaggy_brown` (chestnut) | Open dark jacket over off-white collared shirt |
-| `jake_r15` | male `muscular_tall` (`1.07`) | `slick_back` (dark) | Big Deal dark suit + 3D tie, diagonal nose-bridge scar |
-| `goo_r15` | male `model_athletic` (`1.04`) | `swept_blonde` (blonde) | Translucent amber-tinted 3D glasses, gold-floral open coat, smirk |
-| `mira_r15` | female `petite` (`0.92`) | `long_soft_wavy` (brown) | J High blazer, 3D red bow, 3D flared pleated navy skirt |
-| `hyeji_r15` | female `slim` (`0.93`) | `hime_cut` (espresso) | Navy vest blouse, 3D red tie, 3D pleated skirt |
-| `mae_r15` | female `slim` (`0.94`) | `wavy_bob` (blonde) | Cardigan over J High blouse, 3D red tie, 3D pleated skirt |
-| `soojin_r15` | female `slim` (`0.93`) | `high_ponytail` (black) | White blouse, 3D navy bow, 3D pleated skirt |
-| `mrs_park_r15` | female `mature` (`0.88`) | `mature_bob` (dark brown) | Beige 3D cardigan, floral dress & apron |
+| `prashna_r15` | female `slim` (`1.00`, tallest girl) | `lily_ugc_espresso` (espresso) | Black polka-dot dress (painted bodice + 3D dotted long skirt), 3D shoes |
+| `dalli_r15` | female `mature` (`0.97`) | `dalli_wolf_ugc` (cream wolf cut) | Blue-eye glam face, goth corset/peplum outfit, plush boots, gothic bow |
+| `mimi_r15` | female `petite` (`0.91`) | `mimi_long_pink` (pink hime cut + side ponytail) | Kawaii galaxy face, pink rose-lace dress, choker |
+
+Maker characters have their own specs in `avatars_r15/<name>.json` (e.g. `bunni`, `coco`, `rini`, `srijana`, `twinp`, `twins`, `twint`); see `new_character_r15.py --help`.
+
+Matina (Newari girl) is kept as the full-detail hero master, not a playable `avatars_r15` asset: `characters/matina/real_matina_r15_master.blend`, `matina_cookbook.md`, cookbook renders and the build code + `avatar_master.json`/textures under `characters/matina/scratch/` (~102.5k tris; decimate/LOD before promoting to `assets/avatars_r15/`).
+
+Pokhara locals (`python3 tools/pokhara_locals.py [name] [--render]`; code in `tools/locals_<name>.py`, specs in `avatars_r15/<name>.json`):
+
+| ID | Role / Look | Hair | Outfit / Signature Details |
+|---|---|---|---|
+| `ghat_priest_r15` | Tal Barahi pandit, lean older male (`model_athletic`) | `slick_back` salt-and-pepper | Woven cream kurta, saffron angavastram sash, rudraksha mala, pleated dhoti, leather sandals; tripundra tilak + stubble, `pretty_faces` pack |
+| `boatman_r15` | Phewa Tal boatman, weathered male (`model_athletic`) | `swept_blonde` dark | Teal linen short-sleeve shirt (placket, flap pockets, boat patch), navy track pants with white stripes, strap sandals; bold black moustache, `pretty_faces` pack |
+| `didi_r15` | Lakeside shopkeeper, warm middle-aged woman (`mature`) | `mature_bob` auburn | Crimson cholo with gold trim + necklace, maroon khasto with woven border, black haku patasi 3D skirt with red woven hem border, gold bangles, mojari flats; red tika + nose stud, glam face |
+| `guide_r15` | Mountain guide, athletic young male (`model_athletic`) | `two_block` dark brown | Orange-red ripstop windbreaker (reflective bands, zip, logo patch), charcoal cargo trousers with belt, brown hiking boots; `pretty_faces` pack |
+
+Face plates are cached under `assets/generated/faces_r15/` (filled in parallel on first build of a new face style).
 
 - **Rebuild / tune**: `python3 tools/r15_cast.py all --render` or `python3 tools/r15_cast.py build <name> --height ... --render`.
+- **New character**: `python3 new_character_r15.py <name> --like dalli` or `--male --preset model_athletic ...`.
 - **Manhwa Cel & Ink Outlines (`bounce/render/manhwa_look.py`)**: `--style manhwa_cel` / `--style lookism_dramatic` + `--outlines auto|on|off` (3-band `ShaderToRGB` Webtoon shading, hair gloss sheen, thin inverted-hull Solidify outlines skipped on fingers/feet/glasses/crowds).
-- **Visual QA**: `python3 tools/r15_qa.py --only manhwa_lineup,manhwa_faces,manhwa_turn,manhwa_action,r6`.
+- **Visual QA**: `python3 tools/r15_qa.py --only turnaround,expr,lineup,strip,tod,combat,action,r6`.
+- **Pokhara set**: `pokhara` (all-3D lakeside town + 3D Himalaya + Lakeside shop-street district) — see [pokhara/README.md](pokhara/README.md).

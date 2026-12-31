@@ -13,7 +13,7 @@ code sha256), which catalog elements were found (with evidence), and which story
 
 ```
 flock /tmp/pokhara_blender.lock blender -b --factory-startup --python-exit-code 1 \
-    --python bounce/tools/pokhara_version.py -- check --set pokhara_town
+    --python bounce/tools/pokhara_version.py -- check --set pokhara
 ```
 
 Prints present/missing elements and story beats; exit 1 if anything is missing.
@@ -22,7 +22,7 @@ Prints present/missing elements and story beats; exit 1 if anything is missing.
 
 ```
 flock /tmp/pokhara_blender.lock blender -b --factory-startup --python-exit-code 1 \
-    --python bounce/tools/pokhara_version.py -- snapshot --set pokhara_town --label "round 2 integration"
+    --python bounce/tools/pokhara_version.py -- snapshot --set pokhara --label "round 2 integration"
 ```
 
 Writes `v<N+1>.json` (refuses to duplicate an identical build unless `--force`) and moves `current.json`.
@@ -32,7 +32,7 @@ The previous version stays archived untouched.
 
 ```
 flock /tmp/pokhara_blender.lock blender -b --factory-startup --python-exit-code 1 \
-    --python bounce/tools/pokhara_version.py -- verify --set pokhara_town [--version N]
+    --python bounce/tools/pokhara_version.py -- verify --set pokhara [--version N]
 ```
 
 Exit 0 when the live scene inventory hashes equal the archived manifest.
@@ -41,10 +41,10 @@ Exit 0 when the live scene inventory hashes equal the archived manifest.
 
 ```
 python3 bounce/tools/pokhara_version.py list
-python3 bounce/tools/pokhara_version.py show --set pokhara_town [--version N]
-python3 bounce/tools/pokhara_version.py diff --set pokhara_town --from 1 --to 2
+python3 bounce/tools/pokhara_version.py show --set pokhara [--version N]
+python3 bounce/tools/pokhara_version.py diff --set pokhara --from 1 --to 2
 ```
 
 Elements are detected from the real built scene (object groups / builder calls recorded during build),
-never from hand-written checklists. Adding a Track B/C element to `pokhara_town.py` with its existing
+never from hand-written checklists. Adding a Track B/C element to `pokhara.py` with its existing
 builder name makes the matching catalog entry flip to present on the next `check`/`snapshot`.

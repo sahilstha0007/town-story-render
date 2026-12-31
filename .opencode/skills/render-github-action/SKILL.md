@@ -15,6 +15,11 @@ Two repos, two jobs:
 Both repos' `main` hold the same engine code. Locally (WSL `/home/sahil/town-story-engine`) the remotes are:
 `fork` = `town-story-engine`, `render` = `town-story-render`, `origin` = someone else's upstream (never push there).
 
+**Versions:** every CI workflow pins **Blender 5.0.1**; the Python jobs run **Python 3.12** (including
+`render-episode.yml`, updated from 3.11, and `render-pokhara-town.yml`). On the local WSL machine, `blender` on PATH
+is **5.3.1** while `/usr/bin/blender` is **4.3.2** — CI runs the 5.x path, so smoke-test locally with the 5.3.1
+PATH blender.
+
 Actions only sees **committed and pushed** files. Uncommitted edits, ignored files and untracked files do not exist to
 the runner.
 
@@ -85,6 +90,46 @@ gh workflow run join-runs.yml -R sahilstha0007/town-story-render --ref main \
 
 Final artifact: **`<clip>-video`**.
 
+### D. Pokhara town walkthrough — `render-pokhara-town.yml`
+
+Full 86 s `pokhara` walkthrough (lake, town, Tal Barahi, Himalaya backdrop):
+
+```bash
+gh workflow run render-pokhara-town.yml -R sahilstha0007/town-story-render --ref main \
+  -f engine=eevee -f samples=16 -f res=1080x1920 -f chunk_frames=24 \
+  -f himalaya=photo -f frames_total=2064 -f auto_join=true
+```
+
+Inputs:
+- `engine`: `eevee` (default) or `cycles`
+- `samples`: samples per frame (default `16`; eevee ~16-32, cycles ~4-16)
+- `res`: `WxH` (default `1080x1920`, full final quality)
+- `chunk_frames`: frames per matrix job (default `24`; 2064 frames = 86 chunks; max 250 matrix jobs)
+- `himalaya`: `photo` (default) or `3d` (3d fetches `pokhara-assets-v1.zip` from release `pokhara-assets-v1`
+  or repo variable `POKHARA_ASSETS_URL`; falls back to procedural Himalaya if unavailable)
+- `frames_total`: total frames (default `2064` = 86 s at 24 fps)
+- `auto_join`: boolean, default `true` (grade + ambience + encode + verify `walkthrough_1080p.mp4`)
+
+Jobs: `prep-blender` (cached Blender 5.0.1 tarball) -> `plan` (frame chunks) -> `render` (matrix runs
+`bounce/tools/render_pokhara_walk.py`, verifies every frame in its range) -> `join` (merges chunks, checks frames
+`1..frames_total` are all present, runs `bounce/clips/pokhara/walkthrough/finish.py`).
+
+Final artifact: **`pokhara-town-walkthrough`** (contains `walkthrough_1080p.mp4`, 30-day retention). Chunk
+artifacts are `town-frames-<start>-<end>` (7 days).
+
+### E. Pokhara drone showcase — `render-pokhara-city-drone.yml`
+
+30 s vertical drone over the Lakeside shop-street district of the `pokhara` set (720 frames, 24 fps, 1080x1920):
+
+```bash
+gh workflow run render-pokhara-city-drone.yml -R sahilstha0007/town-story-render --ref main \
+  -f res=1080x1920 -f samples=16 -f chunk_frames=24 -f frames_total=720 -f auto_join=true
+```
+
+Jobs: `prep-blender` -> `plan` -> `render` (matrix runs `bounce/tools/render_pokhara_drone.py`) -> `join` (runs
+`bounce/clips/pokhara/drone/finish.py` -> `pokhara_drone_1080p.mp4`). Final artifact: **`pokhara-city-drone`**
+(`pokhara_drone_1080p.mp4`, 30-day retention); chunk artifacts `drone-frames-<start>-<end>`.
+
 ### Legacy workflows (only if the user asks)
 
 - `render-video.yml` — old single-clip render (`clip`, `mode=preview|final`); also auto-triggers on a push to `main`
@@ -126,12 +171,18 @@ find /tmp/render-<name> -name out.mp4
 For `render-split.yml` / `join-runs.yml`, use `-n <clip>-video` and put `out.mp4` at
 `bounce/clips/<clip>/out.mp4`. The user's finished file is always `bounce/clips/<clip>/out.mp4`.
 
+For `render-pokhara-town.yml`, download `-n pokhara-town-walkthrough`; it contains `walkthrough_1080p.mp4`.
+
 ## Rules and gotchas
 
 - Workflow files, episode JSON, `plan.json`, scripts, new sets/props/avatars **must be committed and pushed** to
   `town-story-render` before dispatch.
 - `episode` is relative to the repo root (`episodes/<name>.json`). Clip name = basename without `.json`.
-- Run `python make_video.py check <clip>` (classic) or check the episode locally before spending Actions minutes.
+- Run `python3 make_video.py check <clip>` (classic; `python` on Windows) or check the episode locally before
+  spending Actions minutes.
+- Repo mapping: `fork` = `town-story-engine`, `render` = `town-story-render`, `origin` = upstream. Dispatch must
+  always target `-R sahilstha0007/town-story-render`; a `Makefile` `render-ci` target pointing at
+  `sahilstha0007/town-story-engine` is a repo-mismatch bug — never copy that pattern.
 - No secrets are needed: narration uses the free default voice (`edge`) and auth uses the built-in `GITHUB_TOKEN`.
 - Public repos: standard `ubuntu-latest` runner minutes are free. Keep jobs reasonable; preview first, final second.
 - Artifact retention: prep/chunk artifacts ~1 day; final video artifacts 30 days. Download the video when done.

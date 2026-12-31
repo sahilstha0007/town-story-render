@@ -25,6 +25,7 @@ Most people using this folder are beginners: often young, often new to coding an
 | wants a video, has an idea or a script, says "make a video" | `make-town-video` |
 | wants ideas, a script, a hook or a title | `town-story-scripts` |
 | wants a new character, different clothes, their own avatar | `new-character` |
+| says "render on GitHub", "@render-github-action", "GitHub Actions render", "render in the cloud" | `render-github-action` |
 
 If `settings.json` does not exist yet, the user has not been set up: start with the `setup` skill before anything else.
 
@@ -63,20 +64,40 @@ Full rules: **bounce/STORY_PIPELINE.md**. Read it before staging a video. The ma
 | `setup_check.py` | checks and installs everything |
 | `settings.json` / `keys.env` | the user's choices (voice etc.) / their private keys (never print these) |
 | `audio_tools/make_voice.py` | voices: edge (free, default), kokoro (free, offline), elevenlabs (key) |
-| `new_character.py`, `CHARACTERS.md` | making characters |
+| `new_character.py`, `new_character_r15.py`, `CHARACTERS.md` | making classic (R6) and R15 characters |
 | `bounce/STORY_PIPELINE.md` | all staging rules, sets, verbs, props, checks |
-| `bounce/tools/plan_story.py` | plan.json format (docstring) -> animated segments |
+| `bounce/tools/plan_story.py` | Pipeline A: plan.json format (docstring) -> animated segments |
+| `bounce/tools/make_episode.py` | Pipeline B: episode JSON -> R15 Manhwa episode (schema in docstring) |
+| `pokhara/README.md`, `bounce/tools/render_pokhara_walk.py`, `bounce/tools/render_pokhara_drone.py` | Pokhara single `pokhara` set (town + shop-street district), walkthrough + drone clips under `bounce/clips/pokhara/` |
+| `.github/workflows/` | CI renders: `render-episode.yml`, `render-split.yml`, `render-pokhara-town.yml`, `join-runs.yml`, ... |
 | `bounce/render/`, `bounce/render/setlib/` | sets (built-in and saved) |
 | `examples/demo/` | the smallest complete example (script.txt + plan.json) |
 | `assets/` | characters, set models, sounds, textures, fonts |
 
 ## R15, Manhwa Look & v2 Studio Pipeline (`assets/avatars_r15/`)
 
-- **17 R15 Avatars (`assets/avatars_r15/`)**: `prashna_r15` + 16 Lookism avatars (`daniel_r15`, `daniel_new_r15`, `logan_r15`, `mrs_park_r15`, `zack_r15`, `mira_r15`, `vasco_r15`, `hyeji_r15`, `mae_r15`, `beom_r15`, `soojin_r15`, `gun_r15`, `james_r15`, `johan_r15`, `jake_r15`, `goo_r15`), cleanly isolated from `assets/avatars_classic/` (R6).
+- **R15 Avatars (`assets/avatars_r15/`)**: built-in `prashna_r15`, `dalli_r15`, `mimi_r15` (`tools/r15_female.py`) plus maker-built specs in `avatars_r15/*.json` (`bunni`, `coco`, `rini`, `srijana`, `twinp`, `twins`, `twint`), cleanly isolated from `assets/avatars_classic/` (R6).
 - **Build & QA**:
-  - `python3 tools/r15_cast.py all [--render]` — rebuilds body geometry (`r15_rig.py`), 3D garment shells (`r15_clothes.py`), sculpted ribbon hair (`r15_hair_styles.py`), and `1024x1024` Manhwa face/expression packs (`lookism_r15_paint.py`).
-  - `python3 tools/r15_qa.py --only manhwa_lineup,manhwa_faces,manhwa_turn,manhwa_action,r6` — generates `bounce/out/qa/r15_lineup_manhwa.png`, `manhwa_face_closeup_grid.png`, `manhwa_turnaround_male_female.png`, `manhwa_action_qa.png`, and `r6_smoke_ben.png`.
+  - `python3 tools/r15_cast.py all [--render]` — rebuilds body geometry (`r15_rig.py`), 3D garment shells (`r15_clothes.py`), sculpted ribbon hair (`r15_hair_styles.py`), and `1024x1024` face/expression packs (`lookism_r15_paint.py`).
+  - `python3 new_character_r15.py <name> --like dalli` or `--male` — make a new R15 character from a preset/base.
+  - `python3 tools/r15_qa.py [--only turnaround,expr,lineup,strip,tod,combat,action,r6]` — generates `bounce/out/qa/` sheets (`prashna_turnaround.png`, `prashna_expressions.png`, `r15_lineup.png`, `tod_and_alley.png`, `combat_and_props.png`, `action_smoke_taunt.png`, `r6_smoke_ben.png`).
 - **v2 Studio & Render Flags (`bounce/render/blender_render.py`, `bounce/core/`)**:
   - `--style roblox_clean|lookism_dramatic|manhwa_cel|cinematic_warm`, `--tod morning|noon|golden|dusk|night_neon`, `--outlines auto|on|off`, `--shutter <float>` (default `0.18`).
   - `bounce/core/director.py` (`shot_wide`, `shot_closeup`, `shot_ots`, `shot_two_shot`, `shot_dutch`, `whip_pan`, `dramatic_zoom`, `cam_trauma`), `actor.look_at(...)`, `bounce/moves/combat.py` (`martial_stance`, `jab_cross`, `uppercut`, `roundhouse_kick`, `dodge_slip`, `stagger_back`, `knockback_slide`, `clash_exchange`), `bounce/moves/social.py`, `bounce/render/vfx.py` (3D emotes, strike smear arcs, 1–2f impact frames), `bounce/render/props.py`, `bounce/render/setlib/alleyway_night.py`, `bounce/audio/` (multi-voice TTS + WAV lip sync + SFX mixer + face-aware `.ass` captions), `bounce/core/episode.py` (per-shot SHA-256 caching), and `tools/retarget_action.py` (`assets/r15_actions.blend`).
 - **Sets & Corridors**: `basantapur` (`y in [-4, 4], x in [-30, 30]`, `az = -34..-20` for `+X` runs), `j_high` (main building at `Y = -28`, shoot from `+Y` looking `-Y` with `az ≈ 0`), `alleyway_night` (corridor `y in [-2.5, 2.5]`).
+
+## Pipeline B (R15 Episodes), Pokhara Town & Cloud Renders
+
+- **Pipeline B — episode JSONs**: `python3 bounce/tools/make_episode.py episodes/<name>.json --quality preview|final` (schema in the script docstring; `--prep-only` / `--join-only` for CI; create `episodes/` if it is missing). Multi-voice TTS, WAV lip sync, Director shots, per-shot cached renders, auto-SFX + BGM, face-aware captions. `.github/workflows/render-episode.yml` renders chunks in the cloud (artifact `final-<name>`).
+- **Pokhara (single `pokhara` set)**: all-3D lakeside town (210 instanced houses, Tal Barahi pagoda, 3D Himalaya) plus the Lakeside shop-street district (`bounce/render/setlib/pokhara_parts/`, parented at `DISTRICT_OFFSET`) for the drone showcase. One clip folder `bounce/clips/pokhara/{walkthrough,drone}/`; renderers `bounce/tools/render_pokhara_walk.py` / `render_pokhara_drone.py`; CI `.github/workflows/render-pokhara-town.yml` (artifact `pokhara-town-walkthrough`) and `render-pokhara-city-drone.yml` (artifact `pokhara-city-drone`). Old mini sets and `pokhara_city` are archived under `pokhara/archive/`.
+- **GitHub Actions renders**: use the `render-github-action` skill; dispatch only to `-R sahilstha0007/town-story-render` (`render-episode.yml`, `render-split.yml`, `render-pokhara-town.yml`, `render-pokhara-city-drone.yml`, `join-runs.yml`).
+
+## Blender & Python Versions
+
+| where | Blender | Python |
+|---|---|---|
+| Local WSL `blender` on PATH (`~/.local/bin/blender`) | 5.3.1 | 3.13.5 (`python3`) |
+| Local fallback `/usr/bin/blender` | 4.3.2 | same |
+| GitHub Actions workflows | 5.0.1 | 3.12 (`render-episode.yml` still pins 3.11) |
+
+Renderer code must keep working on Blender 4.3 and 5.x (EEVEE engine id and compositor API differ; see the `BLENDER_EEVEE_NEXT`/`BLENDER_EEVEE` and `compositing_node_group`/`node_tree` branches in `bounce/render/blender_render.py`).

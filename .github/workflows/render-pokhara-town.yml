@@ -164,7 +164,7 @@ jobs:
           set -e
           mkdir -p /tmp/frames
           echo "render frames $START..$END engine=$ENGINE samples=$SAMPLES res=$RES look=$LOOK population=$POPULATION"
-          "$HOME/blender/blender" -b --factory-startup --python-exit-code 1 --python bounce/tools/render_town_walk.py -- \
+          "$HOME/blender/blender" -b --factory-startup --python-exit-code 1 --python bounce/tools/render_pokhara_walk.py -- \
             --out /tmp/frames --fps 24 --start "$START" --end "$END" --res "$RES" --samples "$SAMPLES" --engine "$ENGINE" \
             --look "$LOOK" --population "$POPULATION"
           python3 - <<'PY'
@@ -226,7 +226,7 @@ jobs:
               raise SystemExit("unexpected png count %d != %d" % (len(pngs), total))
           PY
           SECS=$(python3 -c "print(round(int('${{ inputs.frames_total }}')/24.0, 4))")
-          python3 bounce/clips/pokhara_town/finish.py --frames frames --out walkthrough_1080p.mp4 --fps 24 --res "$RES" --preset cine_real --expect-seconds "$SECS"
+          python3 bounce/clips/pokhara/walkthrough/finish.py --frames frames --out walkthrough_1080p.mp4 --fps 24 --res "$RES" --preset cine_real --expect-seconds "$SECS"
           ls -lh walkthrough_1080p.mp4
       - name: Upload final walkthrough
         uses: actions/upload-artifact@v4

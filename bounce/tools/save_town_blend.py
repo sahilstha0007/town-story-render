@@ -1,4 +1,4 @@
-"""Build the pokhara_town set and save it as a self-contained .blend (optionally render one still).
+"""Build the pokhara set and save it as a self-contained .blend (optionally render one still).
 
     blender -b --factory-startup --python bounce/tools/save_town_blend.py -- --out <blend> [--still <png>]
         [--view hero|pan|jetty] [--pitch <deg>]
@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "bounce", "render"))
-sys.path.insert(0, os.path.join(ROOT, "bounce", "clips", "pokhara_town"))
+sys.path.insert(0, os.path.join(ROOT, "bounce", "clips", "pokhara", "walkthrough"))
 
 import bpy  # noqa: E402
 from mathutils import Vector  # noqa: E402
@@ -52,12 +52,12 @@ look_name = opt("--look", "dusk_real")
 if look_name not in ("dusk_real", "morning_real", "day_real", "night_real"):
     sys.exit("error: --look must be one of: dusk_real, morning_real, day_real, night_real")
 
-LOOK = sets.apply_tod_style(sets.look_for("pokhara_town", look_name), tod=None, style="cinematic_real")
+LOOK = sets.apply_tod_style(sets.look_for("pokhara", look_name), tod=None, style="cinematic_real")
 sets.EMIT_GAIN = float(LOOK.get("emit_gain", 1.0))
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-sets.build("pokhara_town", scene, LOOK)
+sets.build("pokhara", scene, LOOK)
 sets.finish(LOOK)
 
 route = townplan.walk_route()

@@ -14,25 +14,48 @@ Everything for the Pokhara Blender town and viewer lives here from 2026-12-29 (m
 Code stays in `~/town-story-engine` (git, one section = one commit). Proofs live in the repo at
 `~/town-story-engine/proofs/realism/<section>/` and are mirrored to `~/town-story-engine/pokhara/proofs/`.
 
-## Full town + walkthrough (`pokhara_town` set)
+## Single Pokhara set (`pokhara`) — walkthrough + drone
 
-An all-3D lakeside town set: huge Phewa Tal, 210 complete instanced houses (6 templates), 220 hill houses, ghat, jetty, hand-built Tal Barahi pagoda island (enlarged 1.22x), bazaar with arches/stalls/cart, winding stone hill footpath, and the 3D Machhapuchhre/Himalaya massif at ~4.2 km (1.97M tris, 43/43 elements, 11/11 story beats). The 86 s single-camera walkthrough uses a telephoto lens (30-54 deg vertical FOV). There is exactly **one** Harley-Davidson in all of Pokhara, parked at the lakeside pullout bay (`x=-72, y=4.7, heading -88 deg`) with Sahil's R6 avatar seated on it. Sibling sets (`pokhara_ambience`, `pokhara_bench`, `pokhara_lakeside`, `pokhara_maidan`, `pokhara_city`, `pokhara_stall`, `pokhara_village`, `pokhara_rooftop`, `pokhara_pagoda`, `pokhara_sarangkot`, `pokhara_seti`) are all-3D too and contain no other Harleys.
+One all-3D set for all of Pokhara: `bounce/render/setlib/pokhara.py` (+ `pokhara.json`; look `dusk`, walkthrough
+overrides `--look dusk_real`). It holds the lakeside town (huge Phewa Tal, 210 instanced houses, 220 hill houses,
+ghat, jetty, Tal Barahi pagoda, bazaar, hill footpath, 3D Machhapuchhre/Himalaya massif) and the 15-section
+Lakeside shop street (`bounce/render/setlib/pokhara_parts/`), built as a parented district at
+`DISTRICT_OFFSET = (270, 48)` at the end of the town build so the town sky, lake and Himalaya serve both.
+
+The 86 s single-camera walkthrough uses a telephoto lens (30-54 deg vertical FOV). There is exactly **one**
+Harley-Davidson in all of Pokhara, parked at the lakeside pullout bay (`x=-72, y=4.7, heading -88 deg`) with
+Sahil's R6 avatar seated on it.
+
+Clips live in one folder, `bounce/clips/pokhara/`:
+
+- `walkthrough/` — 86 s town walkthrough: `story.py`, `make.py`, `finish.py`, `make_audio.py`, `pokhara.blend`,
+  output `out/final/walkthrough_1080p.mp4` (cloud: `out/walkthrough_1080p.mp4`).
+- `drone/` — 30 s drone showcase over the shop street: `story.py` (local coords; the renderer adds
+  `DISTRICT_OFFSET`), `make.py`, `finish.py`, `make_audio.py`, output `out/pokhara_drone_1080p.mp4`.
+
+Archived (nothing deleted): the old mini sets (`pokhara_ambience`, `pokhara_bench`, `pokhara_lakeside`,
+`pokhara_maidan`, `pokhara_pagoda`, `pokhara_rooftop`, `pokhara_sarangkot`, `pokhara_seti`, `pokhara_stall`,
+`pokhara_village`) and the old standalone `pokhara_city` live in `pokhara/archive/old_sets/setlib/`; their version
+snapshots are in `pokhara/archive/versions/`; the old `pokhara_ambience` clip is in
+`pokhara/archive/clips/pokhara_ambience/`. Old clips that name those sets (e.g. `bench_wait_ep1` → `pokhara_bench`)
+need the archived setlib files copied back into `bounce/render/setlib/` to rerender.
 
 - Layout code: `bounce/render/townplan.py` · instancing helper: `bounce/render/townkit.py`
-- Set: `bounce/render/setlib/pokhara_town.py` (+ `.json`) · temple: `bounce/render/setlib/tal_barahi.py`
+- Set: `bounce/render/setlib/pokhara.py` (+ `.json`) · temple: `bounce/render/setlib/tal_barahi.py`
+- Shop-street district: `bounce/render/setlib/pokhara_parts/` · shared props: `bounce/render/setlib/pokhara_props.py`
 - 3D Himalaya: `bounce/render/setlib/himalaya.py` + `himalaya_hills.py` (real CMPLab SECAD Machhapuchhre DEM graft, CC-BY 4.0; procedural fallback)
-- Walkthrough story/lens: `bounce/clips/pokhara_town/story.py` · renderer: `bounce/tools/render_town_walk.py`
-- Version snapshots: `bounce/tools/pokhara_version.py` → `pokhara/versions/<set>/v*.json` (town current = v2)
-- Web viewer: `pokhara/viewer/` (Three.js + Jolt, `himalaya.glb`, procedural sky, single Harley)
-- Saved scene: `bounce/clips/pokhara_town/pokhara_town.blend` · QA stills: `/tmp/qa_t12/`
-- Notes, numbers and limits: `notes/POKHARA_TOWN_LOG.md`
+- Walkthrough story/lens: `bounce/clips/pokhara/walkthrough/story.py` · renderer: `bounce/tools/render_pokhara_walk.py`
+- Drone story: `bounce/clips/pokhara/drone/story.py` · renderer: `bounce/tools/render_pokhara_drone.py`
+- Version snapshots: `bounce/tools/pokhara_version.py` → `pokhara/versions/pokhara/v*.json`
+- Saved scene: `bounce/clips/pokhara/walkthrough/pokhara.blend`
+- Notes, numbers and limits: `notes/POKHARA_TOWN_LOG.md`, `notes/POKHARA_CITY_SCORECARD.md`, `notes/POKHARA_CITY_DRONE_PLAN.md`
 
 Build the `.blend` and one 1080×1920 still with the walkthrough lens (from the repo root):
 
 ```
 blender -b --factory-startup --python-exit-code 1 --python bounce/tools/save_town_blend.py \
-  -- --out bounce/clips/pokhara_town/pokhara_town.blend \
-     --still bounce/clips/pokhara_town/out/storyboard/task3_check.png --view hero --look dusk_real
+  -- --out bounce/clips/pokhara/walkthrough/pokhara.blend \
+     --still bounce/clips/pokhara/walkthrough/out/storyboard/task3_check.png --view hero --look dusk_real
 ```
 
 `--view` picks the camera: `hero`, `pan` or `jetty` (add `--pitch <deg>` to tilt up/down). `--look` picks `dusk_real|morning_real|day_real|night_real`.
@@ -40,26 +63,36 @@ blender -b --factory-startup --python-exit-code 1 --python bounce/tools/save_tow
 Render walkthrough frames/stills and make the draft/final video:
 
 ```
-blender -b --factory-startup --python-exit-code 1 --python bounce/tools/render_town_walk.py -- \
-  --out bounce/clips/pokhara_town/out/frames --times 2,29,45,70,84
-python3 bounce/clips/pokhara_town/make.py stills
-python3 bounce/clips/pokhara_town/make.py draft [--workers 2]
-python3 bounce/clips/pokhara_town/make.py final
+blender -b --factory-startup --python-exit-code 1 --python bounce/tools/render_pokhara_walk.py -- \
+  --out bounce/clips/pokhara/walkthrough/out/frames --times 2,29,45,70,84
+python3 bounce/clips/pokhara/walkthrough/make.py stills
+python3 bounce/clips/pokhara/walkthrough/make.py draft [--workers 2]
+python3 bounce/clips/pokhara/walkthrough/make.py final
 ```
 
-Run the layout, camera and Himalaya checks:
+Render drone stills / frames / final video:
 
 ```
-python3 -m unittest tests.test_townplan tests.test_pokhara_town_cam
+blender -b --factory-startup --python-exit-code 1 --python bounce/tools/render_pokhara_drone.py -- \
+  --out bounce/clips/pokhara/drone/out/frames --times 0.5,8,21
+python3 bounce/clips/pokhara/drone/make.py stills
+python3 bounce/clips/pokhara/drone/make.py final
+```
+
+Run the layout, camera, set and Himalaya checks:
+
+```
+python3 -m unittest tests.test_townplan tests.test_pokhara_cam
+blender -b --factory-startup --python-exit-code 1 --python tests/test_pokhara.py
 blender -b --factory-startup --python-exit-code 1 --python tests/test_himalaya.py
-blender -b --factory-startup --python-exit-code 1 --python bounce/tools/pokhara_version.py -- check --set pokhara_town
+blender -b --factory-startup --python-exit-code 1 --python bounce/tools/pokhara_version.py -- check --set pokhara
 ```
 
-Look at the QA stills in `bounce/clips/pokhara_town/out/storyboard/` (`task3_check.png`, `task3_pan.png`, `task3_jetty.png`, `temple_close.png`, `temple_hero.png`) or a fresh storyboard.
+Look at the QA stills in `bounce/clips/pokhara/walkthrough/out/storyboard/` or a fresh storyboard.
 
-To walk around: open `pokhara_town.blend` in the Blender GUI (needs a screen / WSLg), press `Shift + backtick` (key above Tab) for walk navigation, move with `WASD` + mouse. The browser viewer (`cd pokhara/viewer && npm ci && npm run build && npm run preview`) has WASD + mouse/touch controls, TOD toggle, and the same single Harley.
+To walk around: open `pokhara.blend` in the Blender GUI (needs a screen / WSLg), press `Shift + backtick` (key above Tab) for walk navigation, move with `WASD` + mouse.
 
-**Cloud render:** `.github/workflows/render-pokhara-town.yml` always renders the 3D Himalaya and fetches the DEM asset release `pokhara-assets-v1` (or `vars.POKHARA_ASSETS_URL`). Pushes and workflow dispatches require the user's explicit go-ahead; dispatch only to `sahilstha0007/town-story-render`. See `notes/POKHARA_TOWN_LOG.md` for status and results.
+**Cloud render:** `.github/workflows/render-pokhara-town.yml` renders the walkthrough (always 3D Himalaya, fetches the DEM asset release `pokhara-assets-v1` or `vars.POKHARA_ASSETS_URL`, artifact `pokhara-town-walkthrough`); `.github/workflows/render-pokhara-city-drone.yml` renders the 30 s drone showcase (artifact `pokhara-city-drone`). Pushes and workflow dispatches require the user's explicit go-ahead; dispatch only to `sahilstha0007/town-story-render`. See `notes/POKHARA_TOWN_LOG.md` for status and results.
 
 ## Tool index (`tools/`)
 
@@ -79,7 +112,7 @@ To walk around: open `pokhara_town.blend` in the Blender GUI (needs a screen / W
 Typical solo render probe:
 
 ```
-SEG=0 python3 bounce/run.py bounce/clips/pokhara_ambience/story.py --fps 24 --res 540x960 --samples 8 \
+SEG=0 python3 bounce/run.py pokhara/archive/clips/pokhara_ambience/story.py --fps 24 --res 540x960 --samples 8 \
   --frames 12-12 --quality preview --sheet-only --out ~/town-story-engine/pokhara/tmp/renders/<tag> --look dusk_real --style cinematic_real
 python3 bounce/tools/grade.py ~/town-story-engine/pokhara/tmp/renders/<tag>/frames ~/town-story-engine/pokhara/tmp/renders/<tag>_g --preset vivid
 ```

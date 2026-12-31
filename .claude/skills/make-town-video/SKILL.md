@@ -8,6 +8,20 @@ description: Make a finished vertical "In this town..." Roblox-style story Short
 The user talks; you do the work. Keep them posted in short, friendly lines ("Writing the script...", "Now drawing
 the video, this part takes a while"). Never show them JSON or code unless they ask.
 
+## Routing: which pipeline?
+
+This skill is **Pipeline A** (classic R6 cast: `make_video.py` + `bounce/clips/<name>/plan.json`). Two other paths
+exist when the task fits them:
+
+- **Pipeline B — R15 episodes:** `bounce/tools/make_episode.py episodes/<name>.json` — declarative episode JSON with
+  R15 avatars and looks `manhwa_cel` / `lookism_dramatic` (beats include `combat`, `camera`, `emote`, `walk`). Run
+  `python3 bounce/tools/make_episode.py --help` for the schema; CI renders it with `render-episode.yml` (see the
+  `render-github-action` skill).
+- **Pokhara town walkthrough:** see `pokhara/README.md` and `bounce/tools/render_pokhara_walk.py` (set `pokhara`,
+  CI `render-pokhara-town.yml`).
+
+Commands below use `python`; on WSL/Linux where only `python3` exists, use `python3` (or `.venv/bin/python`).
+
 ## 0. Ready?
 
 If `settings.json` is missing or a command says something isn't installed, use the `setup` skill first.
@@ -39,7 +53,8 @@ Before the first video in a session, read:
 1. `bounce/STORY_PIPELINE.md` (all rules: hooks, sets, props, verbs, checks): the whole file.
 2. The docstring at the top of `bounce/tools/plan_story.py` (the plan.json format and every verb).
 3. `examples/demo/plan.json` (a small working example).
-4. `reference/snx_camera_and_bugs.md` (camera-movement and 3D-bug rules; numbers in `reference/snx_style_measurements.json`).
+4. `reference/snx_camera_and_bugs.md` and `reference/snx_style_measurements.json` — **inside this skill folder**
+   (`.claude/skills/make-town-video/reference/`), not the repo root. Camera-movement and 3D-bug rules.
 
 Then fill in every beat:
 - `"cast"`: role -> character name (`{"leo": "red", "mia": "mia"}`).
@@ -85,7 +100,7 @@ Then **look at the contact sheets yourself**: `bounce/clips/<name>/sheet_01.jpg`
 few seconds). Check: the right place for each line, faces visible, nobody tiny or cut off, no camera inside a wall,
 the hook moves. Fix what's wrong in plan.json, then check + preview again. One or two rounds is normal.
 
-Also run the snx-style 3D-bug checklist in `reference/snx_camera_and_bugs.md`: look at the first, middle and last
+Also run the snx-style 3D-bug checklist in `reference/snx_camera_and_bugs.md` (from this skill's `reference/` folder): look at the first, middle and last
 frame of every shot (not just the sheet); flags: half-cut subject, tall prop in the middle of the frame, floating or
 sinking objects, wrong face (judge by looking, not by file name), sign/clock/screen text not matching the line.
 Camera rules: never static, push in on the default move, cut on the narration word, shots mostly 0.8-2.0 s, big

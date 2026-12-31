@@ -90,14 +90,16 @@ Saved sets: `north_pole` (Santa's Workshop, snow, tree, sleigh, reindeer).
 
 ## 0e. Characters
 
-`python make_video.py cast` lists every character (picture: `assets/cast_lineup.jpg`). 33 come bundled, in real
-catalogue clothing:
+`python make_video.py cast` lists every classic character (picture: `assets/cast_lineup.jpg`). 126 classic (R6)
+characters come bundled, in real catalogue clothing. The core cast includes:
 - **Kids:** red (Leo), mia, jax, nora, theo, zoe, ben, kai, lily, remy, tess, skye, rosa, milo, ivy, dex.
 - **Adults:** mom, dad, dad_rain, teacher, principal, lunchlady, mayor, grandma, doctor, doctor_suit, fogg, gary,
   pizza_guy.
 - **Christmas:** santa, mrsclaus, and the elves pip and holly.
 
-To add a character: `python new_character.py` (see CHARACTERS.md).
+To add a character: `python new_character.py` (see CHARACTERS.md). 11 built R15 characters live in
+`assets/avatars_r15/` (plus lab variants; see CHARACTERS.md) and the `pokhara` set (town + shop-street district) is documented in
+`pokhara/README.md`.
 
 ## 0f. Camera + 3D-bug rules (snx-style, MIT; full text in `.claude/skills/make-town-video/reference/snx_camera_and_bugs.md`)
 
@@ -112,7 +114,7 @@ To add a character: `python new_character.py` (see CHARACTERS.md).
 
 ## 1. Script
 
-Use the `roblox-story-scripts` skill. In the script's beat table, name the **place** of every beat. The place
+Use the `town-story-scripts` skill. In the script's beat table, name the **place** of every beat. The place
 decides the set (section 3).
 
 ## 2. Voice and timings

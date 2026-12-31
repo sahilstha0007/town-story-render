@@ -20,7 +20,7 @@ on:
         required: false
         default: "720"
       auto_join:
-        description: "Grade + add ambience + encode final pokhara_city_drone_1080p.mp4 in GitHub"
+        description: "Grade + add ambience + encode final pokhara_drone_1080p.mp4 in GitHub"
         type: boolean
         required: false
         default: true
@@ -121,7 +121,7 @@ jobs:
           set -e
           mkdir -p /tmp/frames
           echo "render frames $START..$END samples=$SAMPLES res=$RES look=dusk"
-          "$HOME/blender/blender" -b --factory-startup --python-exit-code 1 --python bounce/tools/render_city_drone.py -- \
+          "$HOME/blender/blender" -b --factory-startup --python-exit-code 1 --python bounce/tools/render_pokhara_drone.py -- \
             --out /tmp/frames --fps 24 --start "$START" --end "$END" --res "$RES" --samples "$SAMPLES" --look dusk
           python3 - <<'PY'
           import os
@@ -182,14 +182,14 @@ jobs:
           if len(pngs) != total:
               raise SystemExit("unexpected png count %d != %d" % (len(pngs), total))
           PY
-          python3 bounce/clips/pokhara_city_drone/finish.py --frames frames \
-            --out pokhara_city_drone_1080p.mp4 --fps 24 --res "$RES" \
+          python3 bounce/clips/pokhara/drone/finish.py --frames frames \
+            --out pokhara_drone_1080p.mp4 --fps 24 --res "$RES" \
             --preset cine_real --expect-seconds 30
-          ls -lh pokhara_city_drone_1080p.mp4
+          ls -lh pokhara_drone_1080p.mp4
       - name: Upload final drone video
         uses: actions/upload-artifact@v4
         with:
           name: pokhara-city-drone
-          path: pokhara_city_drone_1080p.mp4
+          path: pokhara_drone_1080p.mp4
           if-no-files-found: error
           retention-days: 30

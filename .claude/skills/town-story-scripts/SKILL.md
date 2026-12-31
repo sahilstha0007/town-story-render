@@ -14,7 +14,9 @@ beginners. Show them the script as plain text and ask before building.
 2. Length: ask, or suggest **45-60 s for a first video** (faster to render). Longer stories (90-140 s) are where this
    format usually does best once they're comfortable.
 3. Cast: use the bundled characters (`python make_video.py cast`, picture `assets/cast_lineup.jpg`). Use short,
-   original names (Leo, Mia, Jax...).
+   original names (Leo, Mia, Jax...). Voices in `bounce/audio/voices.json`: `narrator` (`en-US-AndrewNeural`),
+   `prashna_r15` (`en-US-JennyNeural`), and Nepali `prashna_np` (`ne-NP-HemkalaNeural`) and `narrator_np`
+   (`ne-NP-SagarNeural`).
 4. If `my-notes/what-works.md` exists, read it first: the user's own results beat anything in this file.
 
 ## 2. The numbers
@@ -63,7 +65,8 @@ Every script starts with **"In this town,"** or **"In this world,"** plus one ru
 - 20+ faces (shock, joy, cry, scream, love, dizzy...), poses, pointing, waving, hugs, high fives
 - props held or placed (phone, controller, pizza, bike, cookie jar, lamp...), sitting, eating, riding, sleeping
 - places: school front/hallway/cafeteria, house driveway, bedroom, dining room, park, playground, doctor's office,
-  North Pole, a maze, and a plain Roblox baseplate
+  North Pole, a maze, and a plain Roblox baseplate. Newer sets in `bounce/render/setlib/` include `basantapur`,
+  `alleyway_night`, `pokhara` (all-3D lakeside town + Lakeside shop-street district), `j_high`, `snow_cabin` — list that folder for all
 
 If the idea needs something not on this list, say so with the script: it can either be built first (Claude can add
 sets, props and verbs to the engine) or the line can be changed.
@@ -169,7 +172,8 @@ Then give the user just the title and the script text, and ask if they want it m
 
 ## 8b. Script reference + deterministic checker (ViewGum, CC BY 4.0)
 
-`reference/viewgum/` holds the ViewGum "In this town story" skill: `beats.md` (11 beats with runtime shares;
+`reference/viewgum/` (inside this skill directory: `.claude/skills/town-story-scripts/reference/viewgum/`, not the
+repo root) holds the ViewGum "In this town story" skill: `beats.md` (11 beats with runtime shares;
 trouble ~35%, idea ~64%, twist ~74%), `twists.md` (7 twist kinds), `music.md` (6 cues) and `check.mjs`
 (zero-dependency Node checker). Use those beats alongside the beat map in section 4.
 

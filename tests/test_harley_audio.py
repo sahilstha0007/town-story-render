@@ -1,4 +1,4 @@
-"""Plain-Python smoke checks for the pokhara_town Harley V-twin synth (T17)."""
+"""Plain-Python smoke checks for the pokhara Harley V-twin synth (T17)."""
 import os
 import sys
 import unittest
@@ -6,7 +6,7 @@ import unittest
 import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "bounce", "clips", "pokhara_town"))
+sys.path.insert(0, os.path.join(ROOT, "bounce", "clips", "pokhara", "walkthrough"))
 import make_audio  # noqa: E402
 
 

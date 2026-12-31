@@ -7,14 +7,14 @@ versions stay archived; `current.json` points at the newest one.
 
 Inside Blender (headless) to build a set and probe it:
     flock /tmp/pokhara_blender.lock blender -b --factory-startup --python-exit-code 1 \
-        --python bounce/tools/pokhara_version.py -- snapshot --set pokhara_town --label "round 2"
-    ... -- check --set pokhara_town          # every story element present? exit 1 if missing
-    ... -- verify --set pokhara_town         # does the live build still match current.json?
+        --python bounce/tools/pokhara_version.py -- snapshot --set pokhara --label "round 2"
+    ... -- check --set pokhara          # every story element present? exit 1 if missing
+    ... -- verify --set pokhara         # does the live build still match current.json?
 
 Pure Python (reads archived JSON only, no Blender):
     python3 bounce/tools/pokhara_version.py list
-    python3 bounce/tools/pokhara_version.py show --set pokhara_town [--version 1]
-    python3 bounce/tools/pokhara_version.py diff --set pokhara_town --from 1 --to 2
+    python3 bounce/tools/pokhara_version.py show --set pokhara [--version 1]
+    python3 bounce/tools/pokhara_version.py diff --set pokhara --from 1 --to 2
 
 Data: pokhara/versions/catalog.json (elements + probes), pokhara/versions/story_<set>.json
 (beats -> element ids), pokhara/versions/<set>/v<N>.json + current.json.
@@ -133,6 +133,10 @@ def _scan(set_name):
         import himalaya
         undo.append(wrap(himalaya, "build", lambda *a, **k: "himalaya.build"))
         undo.append(wrap(himalaya, "build_sky", lambda *a, **k: "himalaya.build_sky"))
+        import pokhara_parts
+        for _sub in ("facades", "signage", "lighting", "motion"):
+            _mod = getattr(pokhara_parts, _sub)
+            undo.append(wrap(_mod, "build", lambda *a, _n=_sub, **k: "pokhara_parts.%s.build" % _n))
         lk = sets.look_for(set_name)
         sets.build(set_name, bpy.context.scene, lk)
     finally:
@@ -409,7 +413,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("snapshot", "verify", "check"):
         p = sub.add_parser(name)
-        p.add_argument("--set", default="pokhara_town")
+        p.add_argument("--set", default="pokhara")
         if name == "snapshot":
             p.add_argument("--label", default="")
             p.add_argument("--force", action="store_true")
