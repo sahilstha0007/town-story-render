@@ -8,7 +8,7 @@ import bpy
 from mathutils import Matrix
 
 import lifelib
-from . import materials, ground, facades, silhouette, signage, props, vehicles, vegetation, people, lighting, motion
+from . import materials, ground, facades, silhouette, signage, props, vehicles, vegetation, people, lighting, motion, valley
 
 # world position of the district (city local origin). Sits on land east of the town's houses.
 DISTRICT_OFFSET = (270.0, 48.0)
@@ -67,3 +67,8 @@ def build_district(rng, lk):
         ob.parent = root
         ob.matrix_parent_inverse = Matrix.Identity(4)
     return root
+
+
+def build_valley(rng, lk):
+    """Add the whole valley (city, airport, gorge, lakes, hill shrines) around town + district."""
+    valley.build(rng, lk)

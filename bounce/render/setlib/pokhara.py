@@ -996,10 +996,10 @@ def build(rng, lk):
         # north far haze ridge
         (-210.0, 480.0, 280.0, 140.0, 108.0, 31, valley_far_m),
         (180.0,  495.0, 290.0, 145.0, 114.0, 37, valley_far_m),
-        # east forested wing closing the widened lake / bank east end (+X)
-        (675.0,   65.0, 125.0, 145.0, 48.0, 43, valley_m),
-        (705.0,  190.0, 135.0, 130.0, 60.0, 47, valley_m),
-        (795.0,  125.0, 160.0, 210.0, 78.0, 53, valley_far_m),
+        # east forested wing closing the widened lake / valley floor east end (+X), beyond Begnas/Rupa
+        (1385.0,   65.0, 125.0, 145.0, 48.0, 43, valley_m),
+        (1415.0,  195.0, 135.0, 130.0, 60.0, 47, valley_m),
+        (1485.0,  130.0, 150.0, 190.0, 78.0, 53, valley_far_m),
         # west forested wing closing the widened lake / bank west end (-X)
         (-675.0,   65.0, 125.0, 145.0, 46.0, 59, valley_m),
         (-705.0,  190.0, 135.0, 130.0, 58.0, 61, valley_m),
@@ -1571,6 +1571,7 @@ def build(rng, lk):
 
     import pokhara_parts
     pokhara_parts.build_district(rng, lk)
+    pokhara_parts.build_valley(rng, lk)
 
 
 def _sahil_on_harley(harley_root, scale=0.68):
