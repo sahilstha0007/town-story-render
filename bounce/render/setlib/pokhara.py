@@ -764,16 +764,12 @@ def build(rng, lk):
 
     # ---- near layer: grassy headlands closing both ends of the widened lake, with dark pines
     hills = [(-870.0, -140.0, 150.0, 125.0, 42.0, 5, 28), (-800.0, -330.0, 120.0, 95.0, 32.0, 9, 18),
-             (-930.0, -360.0, 135.0, 110.0, 38.0, 4, 18), (870.0, -150.0, 145.0, 120.0, 40.0, 7, 24),
-             (800.0, -340.0, 110.0, 92.0, 30.0, 3, 16)]
+             (-930.0, -360.0, 135.0, 110.0, 38.0, 4, 18)]
     hillm = _ridge_mat("town_hill_3d", "#0e181c", "#2b3c36", "#38452f", 0.50)
     for cx, cy, rx, ry, h, seed, _ in hills:
         _hill("town_hill", cx, cy, rx, ry, h, seed, hillm, rings=7, seg=26)
     # low grassy mounds on the land behind the side banks
-    bank_hills = [(-360.0, 78.0, 95.0, 58.0, 15.0, 61, 10),
-                  (-545.0, 64.0, 110.0, 72.0, 22.0, 63, 14),
-                  (372.0, 82.0, 92.0, 56.0, 14.0, 65, 10),
-                  (552.0, 68.0, 105.0, 70.0, 20.0, 67, 14)]
+    bank_hills = []  # cleared: overlapped Sarangkot, city, district & Prithvi Chowk
     for cx, cy, rx, ry, h, seed, _np in bank_hills:
         _hill("town_bank_hill", cx, cy, rx, ry, h, seed, hillm, rings=6, seg=22)
     Bhp = Batch("town_headland_pines")
