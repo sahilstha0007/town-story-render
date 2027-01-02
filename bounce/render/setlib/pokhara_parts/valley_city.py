@@ -183,8 +183,352 @@ def _materials(M):
     for k, col in (("car_red", "#a8372c"), ("car_blue", "#2f5d86"),
                    ("car_white", "#d8d4c8"), ("car_teal", "#2d6f6a")):
         C[k] = pm(k, col, 0.42, 0.50, nvar=0.05, nscale=2.0, bump=0.08, metal=0.35)
+    # roofs: per-tile palette variation + weather patches + per-house hue shift
+    _upgrade_roof_tiles(G["tile"],
+                        ("#6f3a2a", "#8d4a31", "#a85838", "#b86a42", "#7e5745", "#5f5146"), "#4f5244")
+    for k, pal, moss in (
+        ("roof_tile", ("#7a3c2a", "#96503a", "#b06040", "#8a604b", "#6d5a4c", "#a45a3a"), "#545747"),
+        ("roof_red", ("#7f2f26", "#983a2d", "#a84837", "#874036", "#6f3e36"), "#4d4a40"),
+        ("roof_slate", ("#3d4652", "#4f5b69", "#616e7d", "#4a535e", "#5f5952", "#566270"), "#47514a"),
+    ):
+        _upgrade_roof_tiles(C[k], pal, moss)
+    # peeling paint on plaster walls (modern houses, market block, bus booth)
+    for k in ("plaster_ochre", "plaster_cream", "plaster_teal", "plaster_rose"):
+        _upgrade_peeling(C[k])
+    # interior mapping on house windows (bazaar + modern + civic templates get per-window UVs)
+    _upgrade_interior_window(G["win"], False)
+    _upgrade_interior_window(G["winlit"], True)
+    _upgrade_interior_window(G["winnight"], True)
+    C["win_int_dark"] = pm("win_int_dark", "#1d2a36", 0.20, 0.70, nvar=0.0, bump=0.0)
+    C["win_int_lit"] = pm("win_int_lit", "#ffca7a", 0.35, 0.50, emit=1.35, nvar=0.0, bump=0.0)
+    _upgrade_interior_window(C["win_int_dark"], False)
+    _upgrade_interior_window(C["win_int_lit"], True)
     C["water"] = _water_pbr(M["water_city"])
     return C, P, G
+
+
+def _vc_inst_pos(nt):
+    """Object coords + per-object random offset so shared templates vary per house."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    cb = nt.nodes.new("ShaderNodeCombineXYZ")
+    for i, amp in enumerate((13.7, 7.9, 5.3)):
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        nt.links.new(oi.outputs["Random"], mul.inputs[0])
+        mul.inputs[1].default_value = amp
+        nt.links.new(mul.outputs[0], cb.inputs[i])
+    add = nt.nodes.new("ShaderNodeVectorMath")
+    add.operation = "ADD"
+    nt.links.new(tc.outputs["Object"], add.inputs[0])
+    nt.links.new(cb.outputs[0], add.inputs[1])
+    return add.outputs[0], oi
+
+
+def _vc_base_link(nt, bsdf):
+    sock = bsdf.inputs["Base Color"] if bsdf is not None else None
+    return sock.links[0].from_socket if sock is not None and sock.is_linked else None
+
+
+def _vc_ramp(nt, fac, stops):
+    r = nt.nodes.new("ShaderNodeValToRGB")
+    el = r.color_ramp.elements
+    while len(el) > 2:
+        el.remove(el[-1])
+    el[0].position, el[0].color = stops[0]
+    el[1].position, el[1].color = stops[1]
+    for pos, col in stops[2:]:
+        e = el.new(pos)
+        e.color = col
+    nt.links.new(fac, r.inputs[0])
+    return r.outputs[0]
+
+
+def _vc_mix(nt, a, b, fac):
+    """RGBA mix; a/b/fac may be sockets, colour tuples or constants."""
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type = "RGBA"
+    for sock, val in ((mx.inputs[0], fac), (mx.inputs[6], a), (mx.inputs[7], b)):
+        if isinstance(val, (int, float, tuple)):
+            sock.default_value = val
+        else:
+            nt.links.new(val, sock)
+    return mx.outputs[2]
+
+
+def _vc_maprange(nt, val, fmin, fmax, tmin, tmax):
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    nt.links.new(val, mr.inputs["Value"])
+    mr.inputs["From Min"].default_value = fmin
+    mr.inputs["From Max"].default_value = fmax
+    mr.inputs["To Min"].default_value = tmin
+    mr.inputs["To Max"].default_value = tmax
+    return mr.outputs["Result"]
+
+
+def _upgrade_roof_tiles(m, pal, moss):
+    """Vary tile colours per tile cell, add weathered/moss patches and a per-house hue shift."""
+    if m.get("_vc_roofvar"):
+        return m
+    nt = m.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    paint = _vc_base_link(nt, bsdf)
+    if paint is None:
+        return m
+    pos, oi = _vc_inst_pos(nt)
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "F1"
+    vor.inputs["Scale"].default_value = 2.1
+    nt.links.new(pos, vor.inputs["Vector"])
+    vsep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(vor.outputs["Color"], vsep.inputs[0])
+    stops = [(i / (len(pal) - 1), hexcol(col)) for i, col in enumerate(pal)]
+    tiles = _vc_ramp(nt, vsep.outputs[0], stops)
+    res = _vc_mix(nt, paint, tiles, 0.52)
+    wn = nt.nodes.new("ShaderNodeTexNoise")
+    wn.inputs["Scale"].default_value = 0.42
+    wn.inputs["Detail"].default_value = 3.0
+    nt.links.new(pos, wn.inputs["Vector"])
+    res = _vc_mix(nt, res, hexcol(moss),
+                  _vc_maprange(nt, wn.outputs["Fac"], 0.56, 0.72, 0.0, 0.28))
+    hue = _vc_maprange(nt, oi.outputs["Random"], 0.0, 1.0, 0.485, 0.515)
+    val = _vc_maprange(nt, oi.outputs["Random"], 0.0, 1.0, 0.86, 1.08)
+    hs = nt.nodes.new("ShaderNodeHueSaturation")
+    nt.links.new(hue, hs.inputs["Hue"])
+    nt.links.new(val, hs.inputs["Value"])
+    hs.inputs["Saturation"].default_value = 1.0
+    nt.links.new(res, hs.inputs["Color"])
+    nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+    m["_vc_roofvar"] = 1
+    return m
+
+
+def _upgrade_peeling(m, under="#9d907c", under2="#786d5d", edge="#6d6354"):
+    """Peeling paint mask: paint flecks off to a rougher undercoat with darker flaked edges."""
+    if m.get("_vc_peel"):
+        return m
+    nt = m.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    paint = _vc_base_link(nt, bsdf)
+    if paint is None:
+        return m
+    pos, _ = _vc_inst_pos(nt)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(pos, sep.inputs[0])
+    nz = nt.nodes.new("ShaderNodeTexNoise")
+    nz.inputs["Scale"].default_value = 0.85
+    nz.inputs["Detail"].default_value = 5.0
+    if "Roughness" in nz.inputs:
+        nz.inputs["Roughness"].default_value = 0.62
+    nt.links.new(pos, nz.inputs["Vector"])
+    zf = _vc_maprange(nt, sep.outputs[2], 0.4, 6.0, 1.0, 0.0)
+    hb = nt.nodes.new("ShaderNodeMath")
+    hb.operation = "MULTIPLY"
+    nt.links.new(zf, hb.inputs[0])
+    hb.inputs[1].default_value = 0.075
+    nf = nt.nodes.new("ShaderNodeMath")
+    nf.operation = "ADD"
+    nt.links.new(nz.outputs["Fac"], nf.inputs[0])
+    nt.links.new(hb.outputs[0], nf.inputs[1])
+    peel = _vc_maprange(nt, nf.outputs[0], 0.555, 0.600, 0.0, 1.0)
+    core = _vc_maprange(nt, nf.outputs[0], 0.585, 0.625, 0.0, 1.0)
+    edgef = nt.nodes.new("ShaderNodeMath")
+    edgef.operation = "SUBTRACT"
+    nt.links.new(peel, edgef.inputs[0])
+    nt.links.new(core, edgef.inputs[1])
+    edgef2 = nt.nodes.new("ShaderNodeMath")
+    edgef2.operation = "MULTIPLY"
+    nt.links.new(edgef.outputs[0], edgef2.inputs[0])
+    edgef2.inputs[1].default_value = 0.7
+    nu = nt.nodes.new("ShaderNodeTexNoise")
+    nu.inputs["Scale"].default_value = 3.1
+    nu.inputs["Detail"].default_value = 3.0
+    nt.links.new(pos, nu.inputs["Vector"])
+    ucol = _vc_mix(nt, hexcol(under), hexcol(under2),
+                   _vc_maprange(nt, nu.outputs["Fac"], 0.35, 0.68, 0.0, 1.0))
+    res = _vc_mix(nt, paint, ucol, peel)
+    res = _vc_mix(nt, res, hexcol(edge), edgef2.outputs[0])
+    nt.links.new(res, bsdf.inputs["Base Color"])
+    m["_vc_peel"] = 1
+    return m
+
+
+def _upgrade_interior_window(m, lit):
+    """Fake interior-mapping window: view parallax room (wall/floor/ceiling + furniture/lamp/curtains)."""
+    if m.get("_vc_interior"):
+        return m
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(bsdf.outputs[0], out.inputs["Surface"])
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    uv = tc.outputs["UV"]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    tan = nt.nodes.new("ShaderNodeVectorMath")
+    tan.operation = "CROSS_PRODUCT"
+    nt.links.new(geo.outputs["Normal"], tan.inputs[0])
+    tan.inputs[1].default_value = (0.0, 0.0, 1.0)
+    tn = nt.nodes.new("ShaderNodeVectorMath")
+    tn.operation = "NORMALIZE"
+    nt.links.new(tan.outputs["Vector"], tn.inputs[0])
+    vt = nt.nodes.new("ShaderNodeVectorMath")
+    vt.operation = "DOT_PRODUCT"
+    nt.links.new(geo.outputs["Incoming"], vt.inputs[0])
+    nt.links.new(tn.outputs["Vector"], vt.inputs[1])
+    vz = nt.nodes.new("ShaderNodeVectorMath")
+    vz.operation = "DOT_PRODUCT"
+    nt.links.new(geo.outputs["Incoming"], vz.inputs[0])
+    vz.inputs[1].default_value = (0.0, 0.0, 1.0)
+    sx = nt.nodes.new("ShaderNodeMath")
+    sx.operation = "MULTIPLY"
+    nt.links.new(vt.outputs["Value"], sx.inputs[0])
+    sx.inputs[1].default_value = 0.17
+    sy = nt.nodes.new("ShaderNodeMath")
+    sy.operation = "MULTIPLY"
+    nt.links.new(vz.outputs["Value"], sy.inputs[0])
+    sy.inputs[1].default_value = 0.11
+    shift = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(sx.outputs[0], shift.inputs[0])
+    nt.links.new(sy.outputs[0], shift.inputs[1])
+
+    def layer(k):
+        sc = nt.nodes.new("ShaderNodeVectorMath")
+        sc.operation = "SCALE"
+        nt.links.new(shift.outputs[0], sc.inputs[0])
+        sc.inputs["Scale"].default_value = k
+        ad = nt.nodes.new("ShaderNodeVectorMath")
+        ad.operation = "ADD"
+        nt.links.new(uv, ad.inputs[0])
+        nt.links.new(sc.outputs["Vector"], ad.inputs[1])
+        sp = nt.nodes.new("ShaderNodeSeparateXYZ")
+        nt.links.new(ad.outputs["Vector"], sp.inputs[0])
+        return sp.outputs[0], sp.outputs[1]
+
+    bx, by = layer(1.0)
+    fx, fy = layer(2.0)
+
+    def cmp(sock, op, val):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = op
+        nt.links.new(sock, n.inputs[0])
+        n.inputs[1].default_value = val
+        return n.outputs[0]
+
+    def mul2(a, b):
+        n = nt.nodes.new("ShaderNodeMath")
+        n.operation = "MULTIPLY"
+        nt.links.new(a, n.inputs[0])
+        nt.links.new(b, n.inputs[1])
+        return n.outputs[0]
+
+    def box(xs, ys, x0, x1, y0, y1):
+        return mul2(mul2(cmp(xs, "GREATER_THAN", x0), cmp(xs, "LESS_THAN", x1)),
+                    mul2(cmp(ys, "GREATER_THAN", y0), cmp(ys, "LESS_THAN", y1)))
+
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    if lit:
+        wall = _vc_ramp(nt, oi.outputs["Random"], [(0.0, hexcol("#d2b184")),
+                                                   (0.35, hexcol("#c79d68")),
+                                                   (0.7, hexcol("#c9b393")),
+                                                   (1.0, hexcol("#aeb091"))])
+        floor_c, ceil_c, dado_c = "#6c482c", "#e2cda9", "#7d5a3b"
+        side_c, curtain_c = "#8f6c45", "#b2684d"
+        frame_c, pic_c = "#5e452f", "#728d86"
+        fur_c, fur2_c, lamp_c = "#3a2a1d", "#5b412c", "#ffe2a4"
+        glow_c, glow_gain = "#ffb45a", 0.55
+        emit_s, rough, spec = 1.45, 0.42, 0.50
+    else:
+        wall = _vc_ramp(nt, oi.outputs["Random"], [(0.0, hexcol("#34424e")),
+                                                   (0.5, hexcol("#2f3a45")),
+                                                   (1.0, hexcol("#3b4650"))])
+        floor_c, ceil_c, dado_c = "#252d34", "#2d3842", "#222b33"
+        side_c, curtain_c = "#1b242c", "#273844"
+        frame_c, pic_c = "#1c242c", "#31414c"
+        fur_c, fur2_c, lamp_c = "#161c22", "#242d35", "#5c666d"
+        glow_c, glow_gain = "#46515a", 0.16
+        emit_s, rough, spec = 0.18, 0.10, 0.60
+
+    col = wall
+    col = _vc_mix(nt, col, hexcol(dado_c), cmp(by, "LESS_THAN", 0.37))
+    col = _vc_mix(nt, col, hexcol(floor_c), cmp(by, "LESS_THAN", 0.24))
+    col = _vc_mix(nt, col, hexcol(ceil_c), cmp(by, "GREATER_THAN", 0.86))
+    side = nt.nodes.new("ShaderNodeMath")
+    side.operation = "MAXIMUM"
+    nt.links.new(cmp(bx, "LESS_THAN", 0.10), side.inputs[0])
+    nt.links.new(cmp(bx, "GREATER_THAN", 0.90), side.inputs[1])
+    col = _vc_mix(nt, col, hexcol(side_c), side.outputs[0])
+    col = _vc_mix(nt, col, hexcol(frame_c), box(bx, by, 0.36, 0.62, 0.46, 0.68))
+    col = _vc_mix(nt, col, hexcol(pic_c), box(bx, by, 0.385, 0.595, 0.485, 0.655))
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(bx, comb.inputs[0])
+    nt.links.new(by, comb.inputs[1])
+    dist = nt.nodes.new("ShaderNodeVectorMath")
+    dist.operation = "DISTANCE"
+    nt.links.new(comb.outputs[0], dist.inputs[0])
+    dist.inputs[1].default_value = (0.76, 0.55, 0.0)
+    col = _vc_mix(nt, col, hexcol(glow_c),
+                  _vc_maprange(nt, dist.outputs["Value"], 0.04, 0.34, glow_gain, 0.0))
+    # furniture + lamp + curtains on nearer layer (more parallax)
+    col = _vc_mix(nt, col, hexcol(fur_c), box(fx, fy, 0.17, 0.65, 0.05, 0.29))
+    col = _vc_mix(nt, col, hexcol(fur2_c), box(fx, fy, 0.22, 0.60, 0.26, 0.38))
+    col = _vc_mix(nt, col, hexcol(fur2_c), box(fx, fy, 0.69, 0.87, 0.05, 0.24))
+    col = _vc_mix(nt, col, hexcol(fur_c), box(fx, fy, 0.755, 0.765, 0.20, 0.46))
+    col = _vc_mix(nt, col, hexcol(lamp_c), box(fx, fy, 0.71, 0.81, 0.46, 0.64))
+    curtains = nt.nodes.new("ShaderNodeMath")
+    curtains.operation = "MAXIMUM"
+    nt.links.new(cmp(bx, "LESS_THAN", 0.085), curtains.inputs[0])
+    nt.links.new(cmp(bx, "GREATER_THAN", 0.915), curtains.inputs[1])
+    col = _vc_mix(nt, col, hexcol(curtain_c), curtains.outputs[0])
+
+    nt.links.new(col, bsdf.inputs["Base Color"])
+    nt.links.new(col, bsdf.inputs["Emission Color"])
+    bsdf.inputs["Emission Strength"].default_value = emit_s
+    bsdf.inputs["Roughness"].default_value = rough
+    try:
+        bsdf.inputs["Specular IOR Level"].default_value = spec
+    except KeyError:
+        pass
+    try:
+        m.use_backface_culling = False
+    except Exception:
+        pass
+    m["_vc_interior"] = 1
+    return m
+
+
+def _normalize_window_uvs(t):
+    """Give interior-window faces per-face 0..1 UVs (u across, v up) for room layout."""
+    for fi, f in enumerate(t._faces):
+        mi = t._fidx[fi]
+        if mi >= len(t._mats) or not t._mats[mi].get("_vc_interior"):
+            continue
+        pts = [t._verts[i] for i in f]
+        if len(pts) < 3:
+            continue
+        ax, ay, az = pts[0]
+        bx, by, bz = pts[1]
+        cx, cy, cz = pts[2]
+        ux, uy, uz = bx - ax, by - ay, bz - az
+        vx, vy, vz = cx - ax, cy - ay, cz - az
+        nx = abs(uy * vz - uz * vy)
+        ny = abs(uz * vx - ux * vz)
+        nz = abs(ux * vy - uy * vx)
+        if nz >= nx and nz >= ny:
+            us, vs = 0, 1
+        elif ny >= nx:
+            us, vs = 0, 2
+        else:
+            us, vs = 1, 2
+        umin = min(p[us] for p in pts)
+        umax = max(p[us] for p in pts)
+        vmin = min(p[vs] for p in pts)
+        vmax = max(p[vs] for p in pts)
+        ur = (umax - umin) or 1.0
+        vr = (vmax - vmin) or 1.0
+        t._fuvs[fi] = [((p[us] - umin) / ur, (p[vs] - vmin) / vr) for p in pts]
 
 
 def _pbr_band(B, matl, p0, p1, w, h=None):
@@ -262,6 +606,7 @@ def _freeze(name, b):
             t._faces.append(tuple(o + i for i in f))
             t._fidx.append(mi)
             t._fuvs.append(t._face_box_uvs([t._verts[o + i] for i in f]))
+    _normalize_window_uvs(t)
     return t
 
 
@@ -311,7 +656,7 @@ def _modern_template(name, wall, floors, w, d, seed, C, awn):
     tx, ty = w * 0.24, d * 0.18
     t.cone((tx, ty, zr), 0.42, 0.42, 1.05, C["tank"], 10)
     t.box((tx, ty, zr + 1.10), (0.92, 0.92, 0.08), C["steel"])
-    win_d, win_l = C["win_dark"], C["win_lit"]
+    win_d, win_l = C["win_int_dark"], C["win_int_lit"]
     for f in range(floors):
         zc = 0.40 + (f + 0.5) * fh + 0.25
         ww, wh = 1.42, 1.32
@@ -337,6 +682,7 @@ def _modern_template(name, wall, floors, w, d, seed, C, awn):
         t.box((x, d * 0.5 + 0.98, 0.40 + 2.38), (w * 0.26, 0.10, 0.26), awn)
     t.box((0, d * 0.5 + 0.09, 0.40 + 2.95), (w * 0.42, 0.08, 0.55), C["canvas_w"])
     t.box((0, d * 0.5 + 0.12, 0.40 + 2.95), (w * 0.30, 0.06, 0.12), C["darkwood"])
+    _normalize_window_uvs(t)
     return t
 
 
@@ -365,7 +711,7 @@ def _civic_template(C):
         for i in range(4):
             x = -w * 0.34 + i * (w * 0.68 / 3)
             t.box((x, -d * 0.5 - 0.03, zc), (1.55, 0.08, 1.55), trim)
-            t.box((x, -d * 0.5 - 0.055, zc), (1.24, 0.07, 1.24), C["win_dark"])
+            t.box((x, -d * 0.5 - 0.055, zc), (1.24, 0.07, 1.24), C["win_int_dark"])
             if f > 0:
                 for sx in (-1, 1):
                     t.box((x + sx * 0.82, -d * 0.5 - 0.08, zc), (0.34, 0.06, 1.42), C["darkwood"])
@@ -373,22 +719,23 @@ def _civic_template(C):
                 t.box((x, -d * 0.5 - 0.10, zc - 0.25 + k * 0.5), (1.2, 0.05, 0.10), C["timber"])
             t.box((x, d * 0.5 + 0.04, zc), (1.45, 0.08, 1.45), trim)
             t.box((x, d * 0.5 + 0.07, zc), (1.16, 0.07, 1.16),
-                  C["win_lit"] if (i + f) % 3 == 0 else C["win_dark"])
+                  C["win_int_lit"] if (i + f) % 3 == 0 else C["win_int_dark"])
         for i in range(2):
             y = -d * 0.22 + i * d * 0.44
             for sx in (-1, 1):
                 t.box((sx * (w * 0.5 + 0.04), y, zc), (0.08, 1.45, 1.45), trim)
                 t.box((sx * (w * 0.5 + 0.07), y, zc), (0.07, 1.16, 1.16),
-                      C["win_lit"] if i == 0 else C["win_dark"])
+                      C["win_int_lit"] if i == 0 else C["win_int_dark"])
                 if f > 0:
                     t.box((sx * (w * 0.5 + 0.09), y, zc), (0.06, 0.22, 1.42), C["darkwood"])
     # council chamber lantern + flagpole
     t.box((w * 0.30, d * 0.26, 10.60), (1.8, 1.8, 0.72), C["plaster_cream"])
     t.box((w * 0.30, d * 0.26, 11.00), (2.1, 2.1, 0.14), trim)
-    t.box((w * 0.30, d * 0.26, 10.60), (1.86, 0.72, 0.5), C["win_lit"])
-    t.box((w * 0.30, d * 0.26, 10.60), (0.72, 1.86, 0.5), C["win_lit"])
+    t.box((w * 0.30, d * 0.26, 10.60), (1.86, 0.72, 0.5), C["win_int_lit"])
+    t.box((w * 0.30, d * 0.26, 10.60), (0.72, 1.86, 0.5), C["win_int_lit"])
     t.box((-w * 0.5 - 1.2, -d * 0.5 + 1.0, 3.2), (0.12, 0.12, 6.4), C["steel"])
     t.box((-w * 0.5 - 0.55, -d * 0.5 + 1.0, 5.9), (1.35, 0.06, 0.85), C["flag_red"])
+    _normalize_window_uvs(t)
     return t
 
 
