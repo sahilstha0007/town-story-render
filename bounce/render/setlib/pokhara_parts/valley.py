@@ -17,6 +17,7 @@ from . import (
     valley_gorge,
     valley_kit,
     valley_lakes,
+    valley_particles,
     valley_west,
 )
 
@@ -28,3 +29,4 @@ def build(rng, lk):
     valley_gorge.build(M)
     valley_west.build(M)
     valley_lakes.build(M)
+    valley_particles.build(M, lk)

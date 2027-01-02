@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bounce", "render", "setlib", "pokhara_parts"))
 
 import valley_layout as L
+import valley_particles as VP
 
 
 def _overlap(a, b, pad=0.0):
@@ -162,6 +163,45 @@ class TestPokharaValleyLayout(unittest.TestCase):
             for k in range(3):
                 a, b = f[k], f[(k + 1) % 3]
                 self.assertLessEqual(math.dist(a, b), 1.6 + 1e-6)
+
+
+    def test_valley_particles_pure_helpers(self):
+        self.assertEqual(VP.wrap(11.0, 0.0, 10.0), 1.0)
+        self.assertEqual(VP.wrap(-1.0, 0.0, 10.0), 9.0)
+        # spray arc: launches at z0, peaks at mid-cycle, lands back at z0, fades at both ends
+        period = 2.0 * 6.0 / VP.GRAVITY
+        zs = [VP.spray_state(0.0, 6.0, 0.0, 0.0, 1.0, 0.0, 0.0, t)[2]
+              for t in (0.0, 0.5 * period, period)]
+        self.assertAlmostEqual(zs[0], 1.0)
+        self.assertAlmostEqual(zs[1], 1.0 + 6.0 * 6.0 / (2.0 * VP.GRAVITY))
+        self.assertAlmostEqual(zs[2], 1.0)
+        self.assertAlmostEqual(VP.spray_state(0.0, 6.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0)[3], 0.0)
+        self.assertGreater(VP.spray_state(0.0, 6.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.5 * period)[3], 0.9)
+        # motes wrap inside bounds and stay deterministic
+        x0, y0, z0, a0 = VP.mote_state(100.0, 20.0, 3.0, 2.5, 0.5, 0.6, 0.2, 4.0)
+        x1, y1, z1, a1 = VP.mote_state(100.0, 20.0, 3.0, 2.5, 0.5, 0.6, 0.2, 4.0)
+        self.assertEqual((x0, y0, z0, a0), (x1, y1, z1, a1))
+        self.assertGreaterEqual(x0, VP.MOTE_BOUNDS[0])
+        self.assertLess(x0, VP.MOTE_BOUNDS[1])
+        self.assertGreaterEqual(y0, VP.MOTE_BOUNDS[2])
+        self.assertLess(y0, VP.MOTE_BOUNDS[3])
+        # fireflies wander within radius*2 around base and blink in [0, 1]
+        for i in range(20):
+            x, y, z, a = VP.firefly_state(i, 0.7, 10.0, -5.0, 2.0, 3.0, 4.0, 1.0, 2.5)
+            self.assertLessEqual(abs(x - 10.0), 3.0 * 1.36)
+            self.assertLessEqual(abs(y - (-5.0)), 4.0 * 1.31)
+            self.assertLessEqual(abs(z - 2.0), 1.0 + 0.12)
+            self.assertTrue(0.0 <= a <= 1.0)
+        # birds circle at fixed radius around their centre with finite flap
+        x, y, z, yaw, flap = VP.bird_state(0.3, 100.0, 50.0, 30.0, 20.0, 12.0, 3.0, 0.2, 5.0)
+        self.assertAlmostEqual(((x - 100.0) / 20.0) ** 2 + ((y - 50.0) / 12.0) ** 2, 1.0)
+        self.assertLessEqual(abs(z - 30.0), 3.0)
+        self.assertEqual((x, y, z, yaw, flap),
+                         VP.bird_state(0.3, 100.0, 50.0, 30.0, 20.0, 12.0, 3.0, 0.2, 5.0))
+        self.assertTrue(-1.0 <= flap <= 1.0)
+        # crossed-quad vertex count matches mesh builder
+        pts = VP._point_coords([(1.0, 2.0, 3.0, 0.5)] * 7)
+        self.assertEqual(len(pts), 7 * 12 * 3)
 
 
 if __name__ == "__main__":
