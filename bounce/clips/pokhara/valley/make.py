@@ -110,6 +110,8 @@ else:
     engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
     r.engine = next((e for e in ("BLENDER_EEVEE_NEXT", "BLENDER_EEVEE") if e in engines), r.engine)
     scene.eevee.taa_render_samples = samples
+    from pokhara_parts import valley_ao as _valley_ao
+    print("valley AO eevee:", _valley_ao.apply_eevee(scene), flush=True)
 r.resolution_x, r.resolution_y = res_x, res_y
 r.resolution_percentage = 100
 r.use_motion_blur = False

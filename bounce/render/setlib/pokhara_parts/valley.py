@@ -13,6 +13,7 @@ are never modified here.
 """
 from . import (
     valley_airport,
+    valley_ao,
     valley_city,
     valley_gorge,
     valley_kit,
@@ -30,3 +31,4 @@ def build(rng, lk):
     valley_west.build(M)
     valley_lakes.build(M)
     valley_particles.build(M, lk)
+    valley_ao.apply(lk)

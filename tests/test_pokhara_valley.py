@@ -11,6 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "bounce", "render", "setlib", "pokhara_parts"))
 
 import valley_layout as L
+import valley_ao as VAO
 import valley_particles as VP
 
 
@@ -202,6 +203,23 @@ class TestPokharaValleyLayout(unittest.TestCase):
         # crossed-quad vertex count matches mesh builder
         pts = VP._point_coords([(1.0, 2.0, 3.0, 0.5)] * 7)
         self.assertEqual(len(pts), 7 * 12 * 3)
+
+    def test_valley_ambient_occlusion_helpers(self):
+        self.assertEqual(VAO.ao_factor(0.0), 1.0 - VAO.AO_STRENGTH)
+        self.assertEqual(VAO.ao_factor(-1.0), 1.0 - VAO.AO_STRENGTH)
+        self.assertEqual(VAO.ao_factor(VAO.AO_HEIGHT), 1.0)
+        self.assertEqual(VAO.ao_factor(5.0), 1.0)
+        mid = VAO.ao_factor(0.5 * VAO.AO_HEIGHT)
+        self.assertAlmostEqual(mid, 1.0 - VAO.AO_STRENGTH * 0.5)
+        self.assertEqual(VAO.ao_factor(0.3, strength=0.0), 1.0)
+        # only valley building/prop surfaces get contact AO
+        for ok in ("valley_city_pbr_plaster_ochre", "valley_city_pbr_roof_tile",
+                   "valley_brick_terracotta", "valley_concrete_tower", "valley_w_stone"):
+            self.assertTrue(VAO.is_ao_material(ok), ok)
+        for no in ("town_stone", "valley_city_pbr_grass", "valley_city_pbr_win_lit",
+                   "valley_city_pbr_road", "valley_city_pbr_water_jet", "valley_fx_bird",
+                   "valley_city_pbr_awning_red", "valley_moss_lip", "valley_lake"):
+            self.assertFalse(VAO.is_ao_material(no), no)
 
 
 if __name__ == "__main__":
