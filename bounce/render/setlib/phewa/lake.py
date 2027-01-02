@@ -528,14 +528,21 @@ def _build_water_material(t):
     h2 = scroll_noise(1.0, 0.45, 1.70, 2.0, 0.52, 0.14, -0.08)
     h3 = scroll_noise(1.0, 1.0, 5.50, 2.0, 0.60, -0.24, 0.15)
     hsum = G.math("ADD", G.math("ADD", h1, h2), h3)
+    # distance-adaptive roughness/bump: unchanged at eye level, silky from sky altitude (no sparkle aliasing)
+    cam = nt.nodes.new("ShaderNodeCameraData")
+    view_d = cam.outputs["View Distance"]
+    far_w = G.maprange(view_d, 120.0, 450.0, 0.0, 1.0)
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Distance"].default_value = 0.22
-    G.feed(bump.inputs["Strength"], G.mixf(storm, 0.20, 0.40))
+    bump_att = G.maprange(view_d, 250.0, 400.0, 1.0, 0.35)
+    G.feed(bump.inputs["Strength"], G.math("MULTIPLY", G.mixf(storm, 0.20, 0.40), bump_att))
     G.L(hsum, bump.inputs["Height"])
     G.L(bump.outputs["Normal"], bsdf.inputs["Normal"])
     r_base = G.maprange(storm, 0.0, 1.0, 0.055, 0.135)
     r_var = G.maprange(ncol, 0.30, 0.70, -0.018, 0.018)
-    G.L(G.math("MAXIMUM", G.math("ADD", r_base, r_var), 0.02), bsdf.inputs["Roughness"])
+    r_near = G.math("MAXIMUM", G.math("ADD", r_base, r_var), 0.02)
+    r_far = G.mixf(storm, 0.28, 0.34)
+    G.L(G.mixf(far_w, r_near, r_far), bsdf.inputs["Roughness"])
 
     # ---- sky / far-shore / temple reflection glow with vertical streaks + Fresnel ----
     w_far = G.math("POWER", G.maprange(py, -70.0, -700.0, 0.0, 1.0), 1.15)

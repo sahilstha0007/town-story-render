@@ -109,8 +109,8 @@ def _pic_card(name, loc, sx, sy, material, yaw_deg=0.0):
     return ob
 
 
-def _ridge_mat(name, low, high, mottle, mottle_mix=0.45):
-    """Smooth forested-hill shader: dark at the waterline, lighter/bluer at the crest, soft mottling."""
+def _ridge_mat(name, low, high, mottle, mottle_mix=0.45, rock="#474b5c", mist="#64687e"):
+    """Forested-hill shader: height ramp + mottle, plus rock strata on shoulders and mist at the foot."""
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -139,22 +139,96 @@ def _ridge_mat(name, low, high, mottle, mottle_mix=0.45):
     mr.inputs["To Min"].default_value = 0.0
     mr.inputs["To Max"].default_value = mottle_mix
     L(noise.outputs["Fac"], mr.inputs["Value"])
-    mx = nt.nodes.new("ShaderNodeMix")
-    mx.data_type, mx.blend_type = "RGBA", "MIX"
-    L(mr.outputs["Result"], mx.inputs[0])
-    L(ramp.outputs["Color"], mx.inputs[6])
-    mx.inputs[7].default_value = hexcol(mottle)
-    L(mx.outputs[2], b.inputs["Base Color"])
+
+    def mixc(fac, col_a, col_b):
+        n = nt.nodes.new("ShaderNodeMix")
+        n.data_type, n.blend_type = "RGBA", "MIX"
+        if isinstance(fac, float):
+            n.inputs[0].default_value = fac
+        else:
+            L(fac, n.inputs[0])
+        if isinstance(col_a, str):
+            n.inputs[6].default_value = hexcol(col_a)
+        else:
+            L(col_a, n.inputs[6])
+        if isinstance(col_b, str):
+            n.inputs[7].default_value = hexcol(col_b)
+        else:
+            L(col_b, n.inputs[7])
+        return n.outputs[2]
+
+    col = mixc(mr.outputs["Result"], ramp.outputs["Color"], mottle)
+    # rock strata: noise-masked outcrops on mid/upper shoulders (height ramp gated)
+    rock_n = nt.nodes.new("ShaderNodeTexNoise")
+    rock_n.inputs["Scale"].default_value = 0.085
+    rock_n.inputs["Detail"].default_value = 5.0
+    rock_n.inputs["Roughness"].default_value = 0.7
+    L(tc.outputs["Object"], rock_n.inputs["Vector"])
+    rock_mr = nt.nodes.new("ShaderNodeMapRange")
+    rock_mr.inputs["From Min"].default_value = 0.54
+    rock_mr.inputs["From Max"].default_value = 0.72
+    rock_mr.inputs["To Min"].default_value = 0.0
+    rock_mr.inputs["To Max"].default_value = 1.0
+    L(rock_n.outputs["Fac"], rock_mr.inputs["Value"])
+    rock_h = nt.nodes.new("ShaderNodeMapRange")
+    rock_h.inputs["From Min"].default_value = 0.14
+    rock_h.inputs["From Max"].default_value = 0.50
+    rock_h.inputs["To Min"].default_value = 0.0
+    rock_h.inputs["To Max"].default_value = 1.0
+    L(sep.outputs["Z"], rock_h.inputs["Value"])
+    rock_mul = nt.nodes.new("ShaderNodeMath")
+    rock_mul.operation = "MULTIPLY"
+    L(rock_mr.outputs["Result"], rock_mul.inputs[0])
+    L(rock_h.outputs["Result"], rock_mul.inputs[1])
+    rock_amt = nt.nodes.new("ShaderNodeMath")
+    rock_amt.operation = "MULTIPLY"
+    rock_amt.use_clamp = True
+    L(rock_mul.outputs[0], rock_amt.inputs[0])
+    rock_amt.inputs[1].default_value = 0.42
+    col = mixc(rock_amt.outputs[0], col, rock)
+    # low mist band hugging the waterline, broken by a large-scale noise mask
+    mist_h = nt.nodes.new("ShaderNodeMapRange")
+    mist_h.inputs["From Min"].default_value = 0.03
+    mist_h.inputs["From Max"].default_value = 0.30
+    mist_h.inputs["To Min"].default_value = 0.40
+    mist_h.inputs["To Max"].default_value = 0.0
+    L(sep.outputs["Z"], mist_h.inputs["Value"])
+    mist_n = nt.nodes.new("ShaderNodeTexNoise")
+    mist_n.inputs["Scale"].default_value = 0.030
+    mist_n.inputs["Detail"].default_value = 3.0
+    L(tc.outputs["Object"], mist_n.inputs["Vector"])
+    mist_mr = nt.nodes.new("ShaderNodeMapRange")
+    mist_mr.inputs["From Min"].default_value = 0.25
+    mist_mr.inputs["From Max"].default_value = 0.75
+    mist_mr.inputs["To Min"].default_value = 0.55
+    mist_mr.inputs["To Max"].default_value = 1.15
+    L(mist_n.outputs["Fac"], mist_mr.inputs["Value"])
+    mist_amt = nt.nodes.new("ShaderNodeMath")
+    mist_amt.operation = "MULTIPLY"
+    mist_amt.use_clamp = True
+    L(mist_h.outputs["Result"], mist_amt.inputs[0])
+    L(mist_mr.outputs["Result"], mist_amt.inputs[1])
+    col = mixc(mist_amt.outputs[0], col, mist)
+    L(col, b.inputs["Base Color"])
     # subtle forested texture breakup so enclosing valley hills don't read plastic-smooth
     bnoise = nt.nodes.new("ShaderNodeTexNoise")
     bnoise.inputs["Scale"].default_value = 0.22
     bnoise.inputs["Detail"].default_value = 4.0
     bnoise.inputs["Roughness"].default_value = 0.65
     L(tc.outputs["Object"], bnoise.inputs["Vector"])
+    bh_sum = nt.nodes.new("ShaderNodeMath")
+    bh_sum.operation = "ADD"
+    L(bnoise.outputs["Fac"], bh_sum.inputs[0])
+    bh_sum.inputs[1].default_value = 0.0
+    rock_b = nt.nodes.new("ShaderNodeMath")
+    rock_b.operation = "MULTIPLY"
+    L(rock_n.outputs["Fac"], rock_b.inputs[0])
+    rock_b.inputs[1].default_value = 0.45
+    L(rock_b.outputs[0], bh_sum.inputs[1])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.35
+    bump.inputs["Strength"].default_value = 0.42
     bump.inputs["Distance"].default_value = 1.4
-    L(bnoise.outputs["Fac"], bump.inputs["Height"])
+    L(bh_sum.outputs[0], bump.inputs["Height"])
     L(bump.outputs["Normal"], b.inputs["Normal"])
     m["no_haze"] = True
     return m
@@ -249,18 +323,65 @@ def _slope_mat(name):
     return m
 
 
-def _hill_pt(cx, cy, rx, ry, h, seed, t, a):
+def _hash2(ix, iy, seed=0.0):
+    n = math.sin(ix * 127.1 + iy * 311.7 + seed * 74.7) * 43758.5453
+    return n - math.floor(n)
+
+
+def _vnoise(x, y, seed=0.0):
+    ix, iy = math.floor(x), math.floor(y)
+    fx, fy = x - ix, y - iy
+    ux, uy = fx * fx * (3.0 - 2.0 * fx), fy * fy * (3.0 - 2.0 * fy)
+    a = _hash2(ix, iy, seed)
+    b = _hash2(ix + 1.0, iy, seed)
+    c = _hash2(ix, iy + 1.0, seed)
+    d = _hash2(ix + 1.0, iy + 1.0, seed)
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy
+
+
+def _ridged(x, y, seed=0.0, octaves=3):
+    """Deterministic multi-octave ridged value noise in [0, 1] (sharp shoulders, gullies)."""
+    s = 0.0
+    amp = 0.5
+    tot = 0.0
+    f = 1.0
+    for i in range(octaves):
+        n = _vnoise(x * f + i * 17.3, y * f - i * 9.1, seed + i)
+        r = 1.0 - abs(2.0 * n - 1.0)
+        s += amp * r * r
+        tot += amp
+        amp *= 0.5
+        f *= 2.07
+    return s / tot
+
+
+def _hill_pt(cx, cy, rx, ry, h, seed, t, a, ridge=0.0):
     wob = 1.0 + (0.10 * math.sin(3 * a + seed) + 0.06 * math.sin(5 * a + 2 * seed)) * t
-    return (cx + math.cos(a) * rx * t * wob, cy + math.sin(a) * ry * t * wob,
-            h * (1.0 - t ** 1.6) - (2.0 if t >= 0.999 else 0.0))
+    x = cx + math.cos(a) * rx * t * wob
+    y = cy + math.sin(a) * ry * t * wob
+    z = h * (1.0 - t ** 1.6)
+    if ridge and t < 0.999:
+        # zero displacement at the summit apex and the outer base ring: footprint & peak stay exact
+        env = math.sin(math.pi * t) ** 0.75
+        r1 = _ridged(x * 0.012, y * 0.012, seed * 1.7 + 5.0, 4)
+        r2 = _ridged(x * 0.034 + 4.0, y * 0.034 - 2.0, seed * 2.3 + 11.0, 3)
+        d1 = r1 - 0.42
+        d2 = r2 - 0.42
+        k = ridge * env
+        x += math.cos(a) * rx * t * k * 0.18 * d1
+        y += math.sin(a) * ry * t * k * 0.18 * d1
+        z *= 1.0 + k * (0.42 * d1 + 0.16 * d2)
+        z += h * k * 0.10 * d2
+    return (x, y, z - (2.0 if t >= 0.999 else 0.0))
 
 
-def _hill(name, cx, cy, rx, ry, h, seed, matl, rings=5, seg=20):
+def _hill(name, cx, cy, rx, ry, h, seed, matl, rings=5, seg=20, ridge=0.0):
     """Low-poly dome headland (base at z=-2 sits in the lake)."""
     verts = [(cx, cy, h)]
     for ring in range(1, rings + 1):
         for s in range(seg):
-            verts.append(_hill_pt(cx, cy, rx, ry, h, seed, ring / rings, 2 * math.pi * s / seg))
+            verts.append(_hill_pt(cx, cy, rx, ry, h, seed, ring / rings, 2 * math.pi * s / seg,
+                                  ridge=ridge))
     faces = [(0, 1 + s, 1 + (s + 1) % seg) for s in range(seg)]
     for ring in range(rings - 1):
         a0, b0 = 1 + ring * seg, 1 + (ring + 1) * seg
@@ -577,6 +698,235 @@ def hill_path(PM, stone, lightstone, seed=0):
     return B.build()
 
 
+# ---- outer valley terrain: apron skirt (D5), far basin ring (D6), horizon seam ridge (D9)
+_LAND_SLABS = ((360.0, -520.0, 1560.0, 430.0), (180.0, 88.0, 360.0, 430.0))
+_VALLEY_RECT = (-1800.0, -1200.0, 2600.0, 1400.0)
+_VALLEY_CTR = (400.0, 100.0)
+_APRON_PROTECT = (
+    (-270.0, -12.0, 365.0, 300.0),      # town + shop-street district + hill slope
+    (-1100.0, -12.0, -260.0, 360.0),    # Sarangkot / Peace Pagoda / Pumdikot / west wing
+    (-420.0, 300.0, 540.0, 640.0),      # north valley foothills
+)
+_HORIZON_X = ((-3400.0, 6.0), (-2800.0, 10.0), (-2449.0, 16.0), (-2379.0, 29.0), (-2109.0, 50.0),
+              (-1844.0, 64.0), (-1518.0, 60.0), (-1194.0, 62.0), (-874.0, 52.0), (-618.0, 54.0),
+              (-490.0, 61.0), (-363.0, 74.0), (-236.0, 81.0), (-173.0, 100.0), (15.0, 113.0),
+              (264.0, 121.0), (450.0, 134.0), (634.0, 135.0), (657.0, 177.0), (704.0, 207.0),
+              (750.0, 255.0), (871.0, 249.0), (1112.0, 245.0), (1352.0, 240.0), (1471.0, 240.0),
+              (1532.0, 235.0), (1900.0, 150.0), (2400.0, 60.0), (3400.0, 12.0))
+
+
+def _smoothstep(a, b, x):
+    if a == b:
+        return 0.0 if x < a else 1.0
+    t = max(0.0, min(1.0, (x - a) / (b - a)))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _rect_dist(x, y, r):
+    dx = max(r[0] - x, 0.0, x - r[2])
+    dy = max(r[1] - y, 0.0, y - r[3])
+    return math.hypot(dx, dy)
+
+
+def _in_rect(x, y, r, pad=0.0):
+    return r[0] - pad <= x <= r[2] + pad and r[1] - pad <= y <= r[3] + pad
+
+
+def _apron_land_z(x, y):
+    """Rolling low foothill height outside the slabs; stays flat/low under built cores."""
+    hill = (2.0 + 46.0 * _ridged(x * 0.0016 + 11.0, y * 0.0016 - 7.0, 91, 4)
+            + 12.0 * _ridged(x * 0.0047 + 3.0, y * 0.0047 + 5.0, 37, 3)
+            + 10.0 * _vnoise(x * 0.0009, y * 0.0009, 13))
+    prot = 0.0
+    for r in _APRON_PROTECT:
+        prot = max(prot, 1.0 - _smoothstep(0.0, 260.0, _rect_dist(x, y, r)))
+    h = -0.12 + (hill + 0.12) * (1.0 - prot)
+    d = min(_rect_dist(x, y, _LAND_SLABS[0]), _rect_dist(x, y, _LAND_SLABS[1]))
+    b = _smoothstep(0.0, 420.0, d)
+    return 0.045 * (1.0 - b) + h * b
+
+
+def _apron_z(x, y):
+    if y <= -12.0:
+        return -1.2 - 0.5 * _vnoise(x * 0.0031, y * 0.0031, 71)
+    h = _apron_land_z(x, y)
+    if y < -6.0:
+        sub = -1.2 - 0.5 * _vnoise(x * 0.0031, -12.0 * 0.0031, 71)
+        return sub + (h - sub) * _smoothstep(-12.0, -6.0, y)
+    return h
+
+
+def _basin_z(x, y, s):
+    rf = _ridged(x * 0.00055 + 3.0, y * 0.00055 - 2.0, 77, 4)
+    rf2 = _ridged(x * 0.0016 + 9.0, y * 0.0016, 23, 3)
+    rise = _smoothstep(180.0, 1800.0, s) * (18.0 + 120.0 * rf + 30.0 * rf2)
+    if y <= -12.0:
+        sub = -1.2 - 0.5 * _vnoise(x * 0.0031, y * 0.0031, 71) - 0.4
+        em = 1.0 - _smoothstep(-3200.0, -2830.0, y)
+        if em > 0.0:
+            hfar = 26.0 + 150.0 * rf + 40.0 * rf2
+            return sub * (1.0 - em) + hfar * em + rise * 0.3
+        return sub
+    return _apron_land_z(x, y) + rise - 0.4
+
+
+def _horizon_prof(x):
+    pts = _HORIZON_X
+    if x <= pts[0][0]:
+        return pts[0][1]
+    for (xa, za), (xb, zb) in zip(pts, pts[1:]):
+        if x <= xb:
+            return za + (zb - za) * (x - xa) / (xb - xa)
+    return pts[-1][1]
+
+
+def _terrain_mat(name, low, high, mottle, rough=0.96):
+    """Matte distant terrain shader: height ramp, large-scale noise breakup, no specular."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    L = nt.links.new
+    b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    b.inputs["Roughness"].default_value = rough
+    for key in ("Specular IOR Level", "Specular"):
+        try:
+            b.inputs[key].default_value = 0.08
+        except KeyError:
+            pass
+    pos = nt.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+    zsep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    L(pos, zsep.inputs[0])
+    zr = nt.nodes.new("ShaderNodeMapRange")
+    zr.inputs["From Min"].default_value = -2.0
+    zr.inputs["From Max"].default_value = 140.0
+    L(zsep.outputs["Z"], zr.inputs["Value"])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    els = ramp.color_ramp.elements
+    els[0].position, els[0].color = 0.0, hexcol(low)
+    els[1].position, els[1].color = 1.0, hexcol(high)
+    L(zr.outputs["Result"], ramp.inputs[0])
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = 0.012
+    n.inputs["Detail"].default_value = 4.0
+    n.inputs["Roughness"].default_value = 0.62
+    L(pos, n.inputs["Vector"])
+    nmr = nt.nodes.new("ShaderNodeMapRange")
+    nmr.inputs["From Min"].default_value = 0.36
+    nmr.inputs["From Max"].default_value = 0.68
+    nmr.inputs["To Min"].default_value = 0.0
+    nmr.inputs["To Max"].default_value = 0.55
+    L(n.outputs["Fac"], nmr.inputs["Value"])
+    mx = nt.nodes.new("ShaderNodeMix")
+    mx.data_type, mx.blend_type = "RGBA", "MIX"
+    L(nmr.outputs["Result"], mx.inputs[0])
+    L(ramp.outputs["Color"], mx.inputs[6])
+    mx.inputs[7].default_value = hexcol(mottle)
+    L(mx.outputs[2], b.inputs["Base Color"])
+    fn = nt.nodes.new("ShaderNodeTexNoise")
+    fn.inputs["Scale"].default_value = 0.05
+    fn.inputs["Detail"].default_value = 4.0
+    fn.inputs["Roughness"].default_value = 0.7
+    L(pos, fn.inputs["Vector"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.35
+    bump.inputs["Distance"].default_value = 2.0
+    L(fn.outputs["Fac"], bump.inputs["Height"])
+    L(bump.outputs["Normal"], b.inputs["Normal"])
+    m["no_haze"] = True
+    return m
+
+
+def _mesh_obj(name, verts, faces, material, parent=None, smooth=True):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    if smooth:
+        for p in me.polygons:
+            p.use_smooth = True
+    me.update()
+    me.materials.append(material)
+    ob = bpy.data.objects.new(name, me)
+    try:
+        ob.visible_shadow = False
+    except Exception:
+        pass
+    bpy.context.scene.collection.objects.link(ob)
+    if parent is not None:
+        ob.parent = parent
+    return ob
+
+
+def _valley_horizon(rng, lk, parent=None):
+    """Outer valley apron (D5), far basin ring (D6) and horizon seam ridge (D9)."""
+    # ---- D5 outer apron: low-poly skirt continuing the slab edges into rolling foothills
+    xs = sorted(set([-1800.0, -1400.0, -1050.0, -700.0, -420.0, -270.0, -180.0, 0.0, 180.0, 270.0, 360.0]
+                    + [360.0 + i * (1560.0 - 360.0) / 12.0 for i in range(13)]
+                    + [1560.0 + i * (2600.0 - 1560.0) / 10.0 for i in range(11)]))
+    ys = sorted(set([-1200.0, -850.0, -520.0, -300.0, -150.0, -12.0, 40.0, 88.0, 180.0, 300.0, 430.0]
+                    + [430.0 + i * (1400.0 - 430.0) / 11.0 for i in range(12)]))
+    apron_m = _terrain_mat("valley_apron_mat", "#455c42", "#6b7a58", "#3a4c3e", 0.96)
+    av = [(x, y, _apron_z(x, y)) for y in ys for x in xs]
+    af = []
+    nx = len(xs)
+    for j in range(len(ys) - 1):
+        for i in range(nx - 1):
+            cx = 0.5 * (xs[i] + xs[i + 1])
+            cy = 0.5 * (ys[j] + ys[j + 1])
+            if any(_in_rect(cx, cy, r) for r in _LAND_SLABS):
+                continue
+            a = j * nx + i
+            af.append((a, a + 1, a + nx + 1, a + nx))
+    _mesh_obj("valley_outer_apron", av, af, apron_m, parent, smooth=False)
+
+    # ---- D6 far basin: polar ring from the apron rectangle out to r = 5600 m
+    basin_m = _terrain_mat("valley_basin_mat", "#333d4a", "#5b596a", "#434956", 0.96)
+    cx, cy = _VALLEY_CTR
+    hxin = (_VALLEY_RECT[2] - _VALLEY_RECT[0]) * 0.5 - 100.0
+    hyin = (_VALLEY_RECT[3] - _VALLEY_RECT[1]) * 0.5 - 100.0
+    n_ang, n_rad = 112, 26
+    bv = []
+    for j in range(n_rad):
+        t = j / (n_rad - 1.0)
+        for i in range(n_ang):
+            a = 2.0 * math.pi * i / n_ang
+            ca, sa = math.cos(a), math.sin(a)
+            rin = min(hxin / max(abs(ca), 1e-6), hyin / max(abs(sa), 1e-6))
+            rr = rin + (5600.0 - rin) * (t ** 1.45)
+            x, y = cx + ca * rr, cy + sa * rr
+            bv.append((x, y, _basin_z(x, y, rr - rin)))
+    bf = []
+    for j in range(n_rad - 1):
+        for i in range(n_ang):
+            i2 = (i + 1) % n_ang
+            a = j * n_ang + i
+            b = j * n_ang + i2
+            bf.append((a, a + n_ang, b + n_ang, b))
+    _mesh_obj("valley_far_basin", bv, bf, basin_m, parent)
+
+    # ---- D9 horizon seam ridge: hazy foothill crest behind him_hills_haze filling the sky gap
+    haze_m = bpy.data.materials.get("town_hills_haze") or _ridge_mat(
+        "valley_horizon_haze", "#6e5d76", "#b98d8c", "#a3807e", 0.40)
+    hx = [-3400.0 + i * 6800.0 / 108.0 for i in range(109)]
+    hy = (-2270.0, -2380.0, -2500.0, -2600.0, -2700.0, -2820.0, -2950.0, -3100.0)
+    hverts = []
+    for y in hy:
+        for x in hx:
+            zc = _horizon_prof(x) * 1.04 + 14.0 + 5.0 * (_ridged(x * 0.008, 3.7, 53, 3) - 0.4)
+            if y >= -2700.0:
+                t = max(0.0, min(1.0, (-2270.0 - y) / 430.0))
+                z = -3.0 + (zc + 3.0) * (t ** 1.4)
+            else:
+                t = max(0.0, min(1.0, (-2700.0 - y) / 400.0))
+                z = -3.0 + (zc + 3.0) * (1.0 - t) ** 1.6
+            hverts.append((x, y, z))
+    hnx = len(hx)
+    hfaces = []
+    for j in range(len(hy) - 1):
+        for i in range(hnx - 1):
+            a = j * hnx + i
+            hfaces.append((a, a + hnx, a + hnx + 1, a + 1))
+    _mesh_obj("valley_horizon_ridge", hverts, hfaces, haze_m, parent)
+
+
 def build(rng, lk):
     lifelib.clear()
     look_name = lk.get("name", "dusk")
@@ -767,7 +1117,7 @@ def build(rng, lk):
              (-930.0, -360.0, 135.0, 110.0, 38.0, 4, 18)]
     hillm = _ridge_mat("town_hill_3d", "#0e181c", "#2b3c36", "#38452f", 0.50)
     for cx, cy, rx, ry, h, seed, _ in hills:
-        _hill("town_hill", cx, cy, rx, ry, h, seed, hillm, rings=7, seg=26)
+        _hill("town_hill", cx, cy, rx, ry, h, seed, hillm, rings=9, seg=30, ridge=0.8)
     # low grassy mounds on the land behind the side banks
     bank_hills = []  # cleared: overlapped Sarangkot, city, district & Prithvi Chowk
     for cx, cy, rx, ry, h, seed, _np in bank_hills:
@@ -778,7 +1128,7 @@ def build(rng, lk):
     for cx, cy, rx, ry, h, seed, npines in hills + bank_hills:
         for k in range(npines * 2):
             t, a = hr.uniform(0.22, 0.78), hr.uniform(0.0, 2 * math.pi)
-            x, y, z = _hill_pt(cx, cy, rx, ry, h, seed, t, a)
+            x, y, z = _hill_pt(cx, cy, rx, ry, h, seed, t, a, ridge=0.8)
             sc = hr.uniform(1.3, 2.2)
             if k % 3 == 0:
                 pokhara_props.broadleaf_tree(Bhp, PM, x, y, z - 0.5, scale=sc * 0.90, seed=2000 + hp_idx)
@@ -1002,15 +1352,16 @@ def build(rng, lk):
         (-795.0,  125.0, 160.0, 210.0, 76.0, 67, valley_far_m),
     ]
     for cx, cy, rx, ry, h, seed, vm in valley_hills:
-        _hill("town_valley_hill", cx, cy, rx, ry, h, seed, vm, rings=6, seg=24)
-    # ridge-crest silhouette trees snapped to the low-poly dome vertices (grounded, no float)
+        _hill("town_valley_hill", cx, cy, rx, ry, h, seed, vm, rings=10, seg=36, ridge=1.0)
+    # ridge-crest silhouette canopy snapped to the displaced hill surface (grounded, no float)
     Bvt = Batch("town_valley_trees")
     vt_idx = 0
     for hi, (cx, cy, rx, ry, h, seed, vm) in enumerate(valley_hills):
-        for k in range(2):
-            a = 2.0 * math.pi * ((hi * 2 + k * 3) % 12) / 12.0
-            x, y, z = _hill_pt(cx, cy, rx, ry, h, seed, 4 / 6.0, a)
-            sc = 2.7 + 0.45 * ((k + seed) % 3)
+        for k in range(8):
+            t = 0.38 + 0.43 * _hash2(hi * 7.3 + 1.0, k * 3.1 + 2.0, seed)
+            a = 2.0 * math.pi * (k * 0.381966 + _hash2(hi * 2.9, k * 5.7, seed + 4.0)) + seed
+            x, y, z = _hill_pt(cx, cy, rx, ry, h, seed, t, a, ridge=1.0)
+            sc = 2.2 + 1.1 * _hash2(hi * 1.7, k * 4.3, seed + 9.0)
             if (hi + k) % 3 == 0:
                 pokhara_props.broadleaf_tree(Bvt, PM, x, y, z - 0.7, scale=sc * 0.9,
                                              seed=7100 + vt_idx)
@@ -1568,6 +1919,7 @@ def build(rng, lk):
     import pokhara_parts
     pokhara_parts.build_district(rng, lk)
     pokhara_parts.build_valley(rng, lk)
+    _valley_horizon(rng, lk, _bd_root)
 
 
 def _sahil_on_harley(harley_root, scale=0.68):

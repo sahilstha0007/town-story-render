@@ -26,15 +26,15 @@ EYE_KEYS = (
     (0.0, 23.0, 12.0, 9.6),           # low aerial reveal: roofs, shop row, snow range
     (2.5, 18.0, 11.0, 8.8),           # slow descent, flags/awnings/birds below
     (5.0, 11.5, 10.0, 6.8),           # passing camera-side trees/lamps
-    (6.5, 8.0, 8.4, 3.4),             # drop between people to eye height
+    (6.5, 8.4, 5.4, 2.5),             # drop into the road lane, clear of the x=7 flag cord and lamp post
     (8.0, 4.0, 7.4, 1.45),            # review `street` frame, y=7.4 clears sitting dog (5, 7.6)
     (10.5, 0.5, 7.3, 2.8),            # lift off the kerb, drifting west
     (12.0, -1.5, 7.0, 4.5),           # raised over the kerb: hero shopfronts + mountain skyline
     (15.5, 14.5, 7.0, 4.8),           # high glide east along the kerb, above the shop-row view
     (17.5, 13.5, 7.1, 4.4),           # ease off, drift back west
     (19.5, 10.5, 7.6, 3.2),           # descend + swing toward the hero shopfront
-    (21.0, 7.0, 8.6, 1.50),           # review `shop` view, y pulled to 8.6 to clear the camera-side crowd
-    (23.5, 0.0, 8.6, 1.50),           # slow drift west along hero units
+    (21.0, 7.0, 5.0, 1.50),           # review `shop` view from the road lane, inside the lamp line
+    (23.5, 0.0, 5.0, 1.50),           # slow drift west along hero units through the road lane
     (26.5, 8.0, 11.5, 8.2),           # rise over kerb / lamp line
     (30.0, 20.0, 12.5, 10.0),         # low aerial pull-away, roofs + Himalaya + bird flock
 )
@@ -76,10 +76,33 @@ LENS_KEYS = (
 )
 
 Z_FLOOR = 1.25
-# camera-side pedestrians (x, y) from pokhara_parts/people.py
-CROWD = ((-21.5, 8.7), (-14.6, 9.4), (3.2, 9.4), (13.0, 9.8), (-17.2, 9.8))
-PLANTERS = ((-16.0, 10.0), (17.0, 10.0))
-SITTING_DOG = (5.0, 7.6, 0.5)   # sitting dog at z ~0.5
+# camera-side pedestrians (x, y, height) from pokhara_parts/people.py
+CROWD = ((-21.5, 8.7, 1.70), (-14.4, 8.85, 1.62), (3.2, 9.4, 1.66), (13.0, 9.8, 1.60),
+         (-18.6, 8.4, 1.74), (0.4, 8.3, 1.72), (1.0, 8.9, 1.60))
+# solid street furniture (name, x, y, half_x, half_y, z0, z1); conservative axis-aligned boxes from
+# pokhara_parts/lighting.py, props.py, vegetation.py and the sitting dog at (5, 7.6)
+SOLIDS = (
+    tuple(("lamp_post", lx, ly, 0.10, 0.10, 0.0, 4.44) for lx in (-20.0, -7.0, 7.0, 20.0)
+          for ly in (-7.5, 8.5))
+    + tuple(("utility_pole", px, -6.7, 0.14, 0.14, 0.0, 6.7)
+            for px in (-38.0, -21.0, -4.0, 13.0, 30.0, 42.0))
+    + (
+        ("bus_shelter", 15.0, 8.2, 2.45, 1.14, 0.0, 2.62),     # 4.90 x 2.28 m, h 2.58
+        ("trash_bin", -17.0, 7.2, 0.35, 0.35, 0.0, 1.05),
+        ("trash_bin", 13.0, 7.0, 0.35, 0.35, 0.0, 1.05),
+        ("signpost", -5.0, 8.2, 0.45, 0.25, 0.0, 2.26),
+        ("bollard", -17.0, 8.6, 0.22, 0.22, 0.0, 1.2),
+        ("bollard", 16.0, 8.6, 0.22, 0.22, 0.0, 1.2),
+        ("planter", -16.0, 10.0, 2.35, 0.75, 0.0, 1.75),       # planter + shrubs
+        ("planter", 17.0, 10.0, 2.35, 0.75, 0.0, 1.75),
+        ("street_tree", -15.25, 10.0, 1.1, 1.1, 0.0, 4.2),
+        ("umbrella", -19.0, 11.0, 1.5, 1.5, 0.0, 2.6),
+        ("umbrella", -10.0, 10.6, 1.5, 1.5, 0.0, 2.6),
+        ("umbrella", 18.0, 11.0, 1.5, 1.5, 0.0, 2.6),
+        ("sitting_dog", 5.0, 7.6, 0.45, 0.45, 0.0, 0.85),
+    )
+    + tuple(("crowd", px, py, 0.32, 0.32, 0.0, ph) for px, py, ph in CROWD)
+)
 # prayer-flag cords across the road at x = -20, -7, 7, 20 (pokhara_parts/signage.py), hung between
 # (fx, -7.5, 4.05) and (fx, 8.5, 4.05) with 0.75 m sag; the x = -7 and x = 20 cords also flap +-6 deg
 # (motion.py), swinging up to 8 * sin(6 deg) ~ 0.84 m at the camera-side end
@@ -192,7 +215,15 @@ for _t, _x, _y, _z in EYE_KEYS:
     assert _y <= 15.1, f"eye key t={_t} y={_y} into camera-side tree/house band"
     assert -30.0 <= _x <= 30.0, f"eye key t={_t} x={_x} outside custom corridor"
 
-# sample the actual bobbed path: floor, corridor, crowd / prop clearance
+def _box_gap(e, x, y, hx, hy, z0, z1):
+    """Minimum distance from eye point e to an axis-aligned box (hx/hy half extents, z0..z1)."""
+    dx = max(abs(e[0] - x) - hx, 0.0)
+    dy = max(abs(e[1] - y) - hy, 0.0)
+    dz = max(z0 - e[2], e[2] - z1, 0.0)
+    return math.sqrt(dx * dx + dy * dy + dz * dz)
+
+
+# sample the actual bobbed path: floor, corridor, solid / crowd / flag clearance
 _N = int(DUR * 20)
 for _i in range(_N + 1):
     _t = _i / 20.0
@@ -200,18 +231,14 @@ for _i in range(_N + 1):
     assert _e[2] >= 1.3 - 1e-9, f"eye z={_e[2]:.3f} below 1.3 at t={_t}"
     assert _e[1] <= 15.1 and _e[1] > -6.2, f"eye y={_e[1]:.2f} out of corridor at t={_t}"
     assert -30.0 <= _e[0] <= 30.0, f"eye x={_e[0]:.2f} out of corridor at t={_t}"
-    for _px, _py in CROWD:
-        _d = math.dist(_e, (_px, _py, 1.7))     # ~head height of the tallest camera-side person
-        assert _d > 0.8, f"eye too close to camera-side person ({_px},{_py}) at t={_t}: {_d:.2f}"
-    for _px, _py in PLANTERS:
-        _d = math.dist(_e, (_px, _py, 1.4))     # planter top
-        assert _d > 1.0, f"eye too close to planter ({_px},{_py}) at t={_t}: {_d:.2f}"
-    _d = math.dist(_e, SITTING_DOG)
-    assert _d > 1.0, f"eye too close to sitting dog at t={_t}: {_d:.2f}"
+    for _nm, _px, _py, _hx, _hy, _z0, _z1 in SOLIDS:
+        _d = _box_gap(_e, _px, _py, _hx, _hy, _z0, _z1)
+        assert _d > 0.6, f"eye {_d:.2f} m from {_nm} ({_px},{_py}) at t={_t}"
     if 10.2 <= _t <= 19.8:                      # raised middle section keeps >2.5 m ground clearance
         assert _e[2] >= 2.5, f"raised eye z={_e[2]:.2f} below 2.5 at t={_t}"
     for _fx in FLAG_CORD_X:                     # pass above/below a flag cord, never through its swing band
-        if abs(_e[0] - _fx) < 0.5 and _e[1] < FLAG_END_Y - 0.25:
+        # cloth/cord horizontal sweep + 0.35 m lens near-plane guard, both cord ends included
+        if abs(_e[0] - _fx) < 1.2 and -8.0 <= _e[1] <= FLAG_END_Y + 0.5:
             _lo, _hi = _flag_band(_fx, _e[1])
             assert _e[2] > _hi + 0.5 or _e[2] < _lo - 0.5, (
                 f"eye z={_e[2]:.2f} in flag-cord band {_lo:.2f}..{_hi:.2f} at x={_fx} t={_t}")

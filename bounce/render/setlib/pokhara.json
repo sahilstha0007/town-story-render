@@ -1,5 +1,5 @@
 {
-  "use": "Full Pokhara in one set: Phewa lakeside town (lake, instanced Newari/ghar/shop houses, ghat, jetty, Tal Barahi pagoda island, bazaar, hill houses, 3D Himalaya) + the Lakeside shop-street district (pokhara_parts, parented at DISTRICT_OFFSET) for the drone and walkthrough clips",
+  "use": "Full Pokhara valley in one set: Phewa lakeside town (lake, houses, ghat, jetty, Tal Barahi pagoda island, bazaar, hill houses, 3D Himalaya) + Lakeside shop-street district (pokhara_parts, parented at DISTRICT_OFFSET) + whole valley landmarks (valley.py: city centre, Bindhyabasini, old bazaar, bus park, Pokhara airport, Seti gorge, Devi's Falls & Gupteshwor cave, Sarangkot, World Peace Pagoda, Pumdikot, Begnas & Rupa lakes)",
   "look": "dusk",
   "surface": "concrete",
   "stage": [

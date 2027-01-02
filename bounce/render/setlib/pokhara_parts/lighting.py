@@ -132,7 +132,7 @@ def build(k):
         if ly < 0:
             energy = 640 if abs(lx) == 20 else 800
             _light("pct_light_lantern_%d" % i, "POINT", (lx, ly, 3.9), "#ffc27a", energy, 0.55,
-                   shadow=True)
+                   shadow=abs(lx) == 7)
             _pool("pct_lamp_pool_%d" % i, mesh_main, lx, -5.7, 3.6, 2.9)
         elif lx in (-20, 20):
             _light("pct_light_lantern_%d" % i, "POINT", (lx, ly, 3.9), "#ffc27a", 360, 0.55)

@@ -22,6 +22,9 @@ POINT_LO = 0.45
 POINT_HI = 0.95
 SKIP_PREFIX = "phewa_lightning"
 _TAG = "towncraft_shadows"
+# PT/SPOT/AREA lights allowed to cast shadows here (highest energy; opt out with `no_shadow`).
+# 4 keeps the total at <= 6 once pokhara_parts.lighting adds its 2 central shop-street lanterns.
+HERO_SHADOW_MAX = 4
 
 
 def soften_sun_angle(angle_rad, min_deg=SUN_ANGLE_MIN_DEG, max_deg=SUN_ANGLE_MAX_DEG):
@@ -76,17 +79,37 @@ def _scene_light_data():
     return [found[k] for k in sorted(found)]
 
 
+def _opt_out(ld):
+    try:
+        return bool(ld.get("no_shadow", False))
+    except Exception:
+        return False
+
+
 def apply(lk=None):
-    """Soften town lights in place. Returns stats; deterministic and idempotent."""
+    """Soften town lights in place; SUN plus <= HERO_SHADOW_MAX point/spot/area lights cast shadows.
+
+    Returns stats; deterministic and idempotent.
+    """
     if bpy is None:
         raise RuntimeError("town_shadows.apply requires bpy (run inside Blender)")
+    lights = _scene_light_data()
+    for ld in lights:
+        if str(getattr(ld, "name", "") or "").startswith(SKIP_PREFIX):
+            try:
+                ld.use_shadow = False
+            except Exception:
+                pass
+    lights = [ld for ld in lights if not str(getattr(ld, "name", "") or "").startswith(SKIP_PREFIX)]
+    hero_pool = [ld for ld in lights
+                 if getattr(ld, "type", "") in ("POINT", "SPOT", "AREA")
+                 and float(getattr(ld, "energy", 0.0) or 0.0) > 0.0 and not _opt_out(ld)]
+    hero_pool.sort(key=lambda ld: (-float(getattr(ld, "energy", 0.0) or 0.0), str(ld.name)))
+    hero = set(str(ld.name) for ld in hero_pool[:HERO_SHADOW_MAX])
     sun_stats = None
     points = 0
     shadows_on = 0
-    for ld in _scene_light_data():
-        name = str(getattr(ld, "name", "") or "")
-        if name.startswith(SKIP_PREFIX):
-            continue
+    for ld in lights:
         ltype = getattr(ld, "type", "")
         energy = float(getattr(ld, "energy", 0.0) or 0.0)
         if ltype == "SUN":
@@ -110,15 +133,20 @@ def apply(lk=None):
                     setattr(ld, _TAG, True)
                 except Exception:
                     pass
-        if energy > 0.0:
-            try:
-                ld.use_shadow = True
-            except Exception:
-                pass
+        try:
+            if ltype == "SUN":
+                ld.use_shadow = energy > 0.0 and not _opt_out(ld)
+            else:
+                ld.use_shadow = str(getattr(ld, "name", "")) in hero
+        except Exception:
+            pass
         if getattr(ld, "use_shadow", False):
             shadows_on += 1
     if sun_stats is None:
         sun_stats = {"angle_before": 0.0, "angle_after": 0.0}
+    scene = getattr(bpy.context, "scene", None)
+    if scene is not None:
+        apply_eevee(scene, rt=bool(lk.get("rt", True)) if isinstance(lk, dict) else True)
     return {"sun": sun_stats, "points": points, "shadows_on": shadows_on}
 
 
@@ -136,6 +164,12 @@ def apply_eevee(scene, rt=True):
         try:
             setattr(ee, key, val)
             applied[key] = val
+        except Exception:
+            pass
+    if hasattr(ee, "shadow_pool_size"):
+        try:
+            ee.shadow_pool_size = "1024"
+            applied["shadow_pool_size"] = "1024"
         except Exception:
             pass
     return applied
