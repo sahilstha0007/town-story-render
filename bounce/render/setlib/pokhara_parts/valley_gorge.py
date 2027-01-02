@@ -349,38 +349,106 @@ def _mk_waterfall_sheet(m):
     m["g_gorge"] = True
     nt, Lk, b, out = _start_nodes(m)
     tc = nt.nodes.new("ShaderNodeTexCoord")
+    # Curtain UVs: u across left->right, v top->bottom. Route v into Z so the
+    # WaterfallUV Location.z scroll tick (-0.85*t) pulls streaks downward.
+    sep_uv = nt.nodes.new("ShaderNodeSeparateXYZ")
+    Lk(tc.outputs["UV"], sep_uv.inputs[0])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ")
+    Lk(sep_uv.outputs["X"], comb.inputs["X"])
+    comb.inputs["Y"].default_value = 0.5
+    Lk(sep_uv.outputs["Y"], comb.inputs["Z"])
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.name = "WaterfallUV"
     mp.label = "WaterfallUV"
-    # Negative Z scale + Location.z = -0.85*t makes the streaks fall downward.
-    mp.inputs["Scale"].default_value = (2.4, 1.0, -0.35)
-    Lk(tc.outputs["Object"], mp.inputs["Vector"])
-    n = _noise(nt, Lk, mp.outputs["Vector"], 1.25, 4.0, 0.58, 0.5)
-    r = _ramp(nt, [(0.28, _col("#3f8592")), (0.52, _col("#9fd1d4")), (0.72, _col("#eefafa"))])
+    # Stretched noise: high frequency across u, low along v -> long falling streaks.
+    mp.inputs["Scale"].default_value = (8.5, 1.0, 1.15)
+    Lk(comb.outputs[0], mp.inputs["Vector"])
+    n = _noise(nt, Lk, mp.outputs["Vector"], 1.0, 4.0, 0.58, 0.35)
+    n2 = _noise(nt, Lk, mp.outputs["Vector"], 2.7, 3.0, 0.62, 0.15)
+    r = _ramp(nt, [(0.30, _col("#3d8390")), (0.52, _col("#9fd1d4")),
+                   (0.70, _col("#eaf7f7")), (0.86, _col("#ffffff"))])
     Lk(n.outputs["Fac"], r.inputs[0])
     Lk(r.outputs[0], b.inputs["Base Color"])
-    _set_b(b, ("Roughness",), 0.24)
-    _set_b(b, ("Specular IOR Level", "Specular"), 0.78)
+    _set_b(b, ("Roughness",), 0.20)
+    _set_b(b, ("Specular IOR Level", "Specular"), 0.80)
     _set_b(b, ("Emission Color", "Emission"), _col("#bfe6e6"))
-    _set_b(b, ("Emission Strength",), 0.14 * _sets.EMIT_GAIN)
-    _bump(nt, Lk, b, n.outputs["Fac"], 0.24, 0.03)
-    ar = _ramp(nt, [(0.30, (0.42, 0.42, 0.42, 1)), (0.68, (0.94, 0.94, 0.94, 1))])
-    Lk(n.outputs["Fac"], ar.inputs[0])
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    Lk(tc.outputs["UV"], sep.inputs[0])
+    _set_b(b, ("Emission Strength",), 0.16 * _sets.EMIT_GAIN)
+    _bump(nt, Lk, b, n.outputs["Fac"], 0.30, 0.025)
+
+    # Streaky gaps in the falling water + soft fade at sheet edges/top/bottom.
+    streak = _map(nt, Lk, n.outputs["Fac"], 0.36, 0.64, 0.14, 0.92)
+    fine = _map(nt, Lk, n2.outputs["Fac"], 0.30, 0.68, 0.45, 1.0)
     mu = nt.nodes.new("ShaderNodeMath")
     mu.operation = "MULTIPLY"
-    Lk(sep.outputs["X"], mu.inputs[0])
+    Lk(sep_uv.outputs["X"], mu.inputs[0])
     mu.inputs[1].default_value = math.pi
     su = nt.nodes.new("ShaderNodeMath")
     su.operation = "SINE"
     Lk(mu.outputs[0], su.inputs[0])
-    ef = _map(nt, Lk, su.outputs[0], 0.0, 0.22, 0.0, 1.0)
+    ef_u = _map(nt, Lk, su.outputs[0], 0.0, 0.30, 0.0, 1.0)
+    mv = nt.nodes.new("ShaderNodeMath")
+    mv.operation = "MULTIPLY"
+    Lk(sep_uv.outputs["Y"], mv.inputs[0])
+    mv.inputs[1].default_value = math.pi
+    sv = nt.nodes.new("ShaderNodeMath")
+    sv.operation = "SINE"
+    Lk(mv.outputs[0], sv.inputs[0])
+    ef_v = _map(nt, Lk, sv.outputs[0], 0.0, 0.16, 0.0, 1.0)
+    a1 = nt.nodes.new("ShaderNodeMath")
+    a1.operation = "MULTIPLY"
+    Lk(streak, a1.inputs[0])
+    Lk(fine, a1.inputs[1])
+    a2 = nt.nodes.new("ShaderNodeMath")
+    a2.operation = "MULTIPLY"
+    Lk(a1.outputs[0], a2.inputs[0])
+    Lk(ef_u, a2.inputs[1])
+    a3 = nt.nodes.new("ShaderNodeMath")
+    a3.operation = "MULTIPLY"
+    Lk(a2.outputs[0], a3.inputs[0])
+    Lk(ef_v, a3.inputs[1])
+    Lk(a3.outputs[0], b.inputs["Alpha"])
+    try:
+        m.use_backface_culling = False
+    except Exception:
+        pass
+    _blended(m)
+    m["no_haze"] = True
+    return m
+
+
+def _mk_river_edge(m):
+    if m.get("g_gorge"):
+        return m
+    m["g_gorge"] = True
+    nt, Lk, b, out = _start_nodes(m)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep_uv = nt.nodes.new("ShaderNodeSeparateXYZ")
+    Lk(tc.outputs["UV"], sep_uv.inputs[0])
+    obj = tc.outputs["Object"]
+    n_patch = _noise(nt, Lk, obj, 1.8, 4.0, 0.62, 0.45)
+    n_fine = _noise(nt, Lk, obj, 7.0, 3.0, 0.60, 0.20)
+    r = _ramp(nt, [(0.32, _col("#1c474d")), (0.46, _col("#5a9096")),
+                   (0.58, _col("#d3e9e6")), (0.74, _col("#f2fbf8"))])
+    Lk(n_patch.outputs["Fac"], r.inputs[0])
+    Lk(r.outputs[0], b.inputs["Base Color"])
+    _set_b(b, ("Roughness",), 0.55)
+    _set_b(b, ("Specular IOR Level", "Specular"), 0.30)
+    _set_b(b, ("Emission Color", "Emission"), _col("#d8ece8"))
+    _set_b(b, ("Emission Strength",), 0.12 * _sets.EMIT_GAIN)
+    _bump(nt, Lk, b, n_fine.outputs["Fac"], 0.24, 0.018)
+    # u=0 river side (fade in), u=1 cliff side (tucked under the wet wall).
+    u_fade = _map(nt, Lk, sep_uv.outputs["X"], 0.0, 0.55, 0.0, 1.0)
+    a_lace = _map(nt, Lk, n_patch.outputs["Fac"], 0.34, 0.66, 0.0, 0.90)
+    a_fine = _map(nt, Lk, n_fine.outputs["Fac"], 0.28, 0.64, 0.20, 1.0)
     am = nt.nodes.new("ShaderNodeMath")
     am.operation = "MULTIPLY"
-    Lk(ar.outputs[0], am.inputs[0])
-    Lk(ef, am.inputs[1])
-    Lk(am.outputs[0], b.inputs["Alpha"])
+    Lk(a_lace, am.inputs[0])
+    Lk(a_fine, am.inputs[1])
+    a2 = nt.nodes.new("ShaderNodeMath")
+    a2.operation = "MULTIPLY"
+    Lk(am.outputs[0], a2.inputs[0])
+    Lk(u_fade, a2.inputs[1])
+    Lk(a2.outputs[0], b.inputs["Alpha"])
     try:
         m.use_backface_culling = False
     except Exception:
@@ -489,22 +557,40 @@ def _ensure_materials(M):
                       "RiverFlow", (1.7, -0.42, 1.0), 1.15, bump=0.32)
     pool = _mk_water(M["pool"], "#071c23", "#0f3540", "#2d6a72", 0.16, 0.28, 0.70, 0.02,
                      "PoolRipple", (1.2, 1.2, 1.0), 1.6, bump=0.26)
-    fall = _mk_water(M["fall"], "#4c929d", "#b7dce0", "#f2fbfb", 0.20, 0.35, 0.78, 0.14,
-                     "FallCore", (2.2, 1.0, 0.5), 1.5, bump=0.30, emission_hex="#bfe6e6")
+    fall = _mk_water(M["fall"], "#5b9fa8", "#c4e4e6", "#f4fcfc", 0.18, 0.32, 0.80, 0.16,
+                     "FallCore", (2.6, 1.0, 0.35), 1.7, bump=0.34, emission_hex="#d2eff0")
     foam_m = M["foam"]
     if not foam_m.get("g_gorge"):
         foam_m["g_gorge"] = True
         nt, Lk, b, out = _start_nodes(foam_m)
         tc = nt.nodes.new("ShaderNodeTexCoord")
-        n = _noise(nt, Lk, tc.outputs["Object"], 2.6, 4.0, 0.62, 0.4)
-        r = _ramp(nt, [(0.28, _col("#9fc7c6")), (0.52, _col("#e6f0ec")), (0.76, _col("#ffffff"))])
-        Lk(n.outputs["Fac"], r.inputs[0])
+        obj = tc.outputs["Object"]
+        n_patch = _noise(nt, Lk, obj, 1.5, 4.0, 0.62, 0.45)
+        n_fine = _noise(nt, Lk, obj, 6.5, 3.0, 0.60, 0.20)
+        r = _ramp(nt, [(0.30, _col("#8fb8b7")), (0.52, _col("#d9ece8")),
+                       (0.74, _col("#f4fbf9"))])
+        Lk(n_patch.outputs["Fac"], r.inputs[0])
         Lk(r.outputs[0], b.inputs["Base Color"])
-        _set_b(b, ("Roughness",), 0.50)
-        _set_b(b, ("Specular IOR Level", "Specular"), 0.40)
-        _set_b(b, ("Emission Color", "Emission"), _col("#e6f0ec"))
-        _set_b(b, ("Emission Strength",), 0.15 * _sets.EMIT_GAIN)
-        _bump(nt, Lk, b, n.outputs["Fac"], 0.20, 0.02)
+        _set_b(b, ("Roughness",), 0.62)
+        _set_b(b, ("Specular IOR Level", "Specular"), 0.28)
+        _set_b(b, ("Metallic",), 0.0)
+        _set_b(b, ("Emission Color", "Emission"), _col("#dff0ec"))
+        _set_b(b, ("Emission Strength",), 0.20 * _sets.EMIT_GAIN)
+        _bump(nt, Lk, b, n_fine.outputs["Fac"], 0.26, 0.018)
+        # Lacy froth: patch density broken up by fine bubble noise + alpha holes.
+        a_patch = _map(nt, Lk, n_patch.outputs["Fac"], 0.38, 0.68, 0.0, 0.86)
+        a_fine = _map(nt, Lk, n_fine.outputs["Fac"], 0.28, 0.64, 0.10, 1.0)
+        amul = nt.nodes.new("ShaderNodeMath")
+        amul.operation = "MULTIPLY"
+        Lk(a_patch, amul.inputs[0])
+        Lk(a_fine, amul.inputs[1])
+        Lk(amul.outputs[0], b.inputs["Alpha"])
+        try:
+            foam_m.use_backface_culling = False
+        except Exception:
+            pass
+        _blended(foam_m)
+        foam_m["no_haze"] = True
 
     # ---- new valley_* materials (cached in M)
     def _new(key, name):
@@ -524,6 +610,7 @@ def _ensure_materials(M):
                              bump=0.20, nscale=8.0, mscale=1.5, spec=0.50,
                              metallic=0.55, rust="#5d4a3a")
     M["waterfall"] = _mk_waterfall_sheet(_new("waterfall", "valley_waterfall_sheet"))
+    M["river_edge"] = _mk_river_edge(_new("river_edge", "valley_river_edge"))
     M["mist"] = _mk_mist_card(_new("mist", "valley_mist_card"))
     M["lamp_warm"] = _emit_lamp("valley_lamp_warm", "#ffc878", 3.2)
     return {
@@ -580,34 +667,63 @@ def _mesh_obj(name, verts, faces, mats, uvs=None, smooth=False, shadow=False):
     return _link_mesh(ob, shadow=shadow)
 
 
-def _rock_mesh(name, mat_, seed, seg=9, rings=4):
-    """Faceted noise-displaced boulder mesh (shared datablock), roughly unit radius."""
-    verts = [(0.0, 0.0, 0.92)]
-    for r in range(1, rings):
-        phi = math.pi * r / rings
+def _rock_mesh(name, mat_, seed, seg=16, rings=8):
+    """Smooth noise-displaced boulder mesh (shared datablock), roughly unit radius."""
+    verts = [(0.0, 0.0, 1.0)]
+    ring_v = []
+    phi0 = 0.25
+    for r in range(rings):
+        phi = phi0 + (math.pi - 2.0 * phi0) * r / (rings - 1)
         sp, cp = math.sin(phi), math.cos(phi)
         for i in range(seg):
             th = 2.0 * math.pi * i / seg
-            rad = 1.0 + 0.24 * math.sin(3.0 * th + seed * 1.7 + phi * 1.3) \
-                + 0.14 * math.cos(2.0 * phi + seed + i * 0.9)
-            verts.append((rad * sp * math.cos(th), rad * sp * math.sin(th) * 0.86, cp * rad * 0.82))
-    verts.append((0.0, 0.0, -0.86))
+            rad = (1.0 + 0.105 * math.sin(3.0 * th + seed * 1.7 + phi * 1.3)
+                   + 0.055 * math.cos(2.0 * phi + seed + 2.0 * th))
+            zz = cp * (1.0 + 0.05 * sp * sp * math.sin(2.0 * th + seed + phi * 1.7))
+            verts.append((rad * sp * math.cos(th), rad * sp * math.sin(th), zz))
+            ring_v.append((r + 1) / float(rings + 1))
+    verts.append((0.0, 0.0, -1.0))
+    ring_v.append(1.0)
+    bot_pole = len(verts) - 1
+    ring0 = 1
+    ring_last = 1 + (rings - 1) * seg
     faces = []
-    top_i = len(verts) - 1
     for i in range(seg):
-        faces.append((0, 1 + i, 1 + (i + 1) % seg))
-    for r in range(rings - 2):
+        j = (i + 1) % seg
+        faces.append((0, ring0 + i, ring0 + j))
+    for r in range(rings - 1):
         a0 = 1 + r * seg
         b0 = a0 + seg
         for i in range(seg):
             j = (i + 1) % seg
             faces.append((a0 + i, b0 + i, b0 + j, a0 + j))
-    last = 1 + (rings - 2) * seg
     for i in range(seg):
-        faces.append((last + i, top_i, last + (i + 1) % seg))
+        j = (i + 1) % seg
+        faces.append((ring_last + i, bot_pole, ring_last + j))
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     me.materials.append(mat_)
+    uvl = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        angs = []
+        for vi in poly.vertices:
+            angs.append(math.atan2(verts[vi][1], verts[vi][0])
+                        if 0 < vi < bot_pole else None)
+        known = [a for a in angs if a is not None]
+        ref = known[0] if known else 0.0
+        for k, a in enumerate(angs):
+            if a is not None:
+                while a - ref > math.pi:
+                    a -= 2.0 * math.pi
+                while a - ref < -math.pi:
+                    a += 2.0 * math.pi
+                angs[k] = a
+        mean = sum(a for a in angs if a is not None) / max(1, len(known))
+        for li, vi, a in zip(poly.loop_indices, poly.vertices, angs):
+            u = 0.5 + (mean if a is None else a) / (2.0 * math.pi)
+            v = 0.0 if vi == 0 else ring_v[vi - 1]
+            uvl.data[li].uv = (u, v)
+        poly.use_smooth = True
     me.update()
     return me
 
@@ -748,6 +864,28 @@ def _foam_ribbon(Bw, M, y_north, y_south, frac, width, n=4, dz=0.0):
         _quad3d(Bw, M["foam"], ln, ls, rs, rn)
 
 
+def _river_edge_obj(M, ys):
+    """UV-faded foam/wet strips hugging both banks (u=0 river, u=1 tucked under cliff)."""
+    verts, uvs, faces = [], [], []
+    z = 0.0735
+    for k in range(len(ys) - 1):
+        ya, yb = ys[k], ys[k + 1]
+        cxa, ha = L.river_x(ya), L.river_half(ya)
+        cxb, hb = L.river_x(yb), L.river_half(yb)
+        for side in (-1.0, 1.0):
+            ax_in, bx_in = cxa + side * 0.82 * ha, cxb + side * 0.82 * hb
+            ax_out, bx_out = cxa + side * (ha + 0.16), cxb + side * (hb + 0.16)
+            o = len(verts)
+            verts.extend(((ax_in, ya, z), (bx_in, yb, z),
+                          (bx_out, yb, z - 0.002), (ax_out, ya, z - 0.002)))
+            uvs.extend(((0.0, 0.0), (0.0, 1.0), (1.0, 1.0), (1.0, 0.0)))
+            if side > 0:
+                faces.append((o, o + 1, o + 2, o + 3))
+            else:
+                faces.append((o + 3, o + 2, o + 1, o))
+    return _mesh_obj("valley_river_edge", verts, faces, [M["river_edge"]], uvs=uvs, shadow=False)
+
+
 def _build_river(Bw, M, rocks):
     z_water = 0.070
     ys = []
@@ -766,6 +904,7 @@ def _build_river(Bw, M, rocks):
                 (b_m, yb, z_water), (a_m, ya, z_water))
         _quad3d(Bw, M["river"], (a_m, ya, z_water), (b_m, yb, z_water),
                 (b_r, yb, z_water), (a_r, ya, z_water))
+    _river_edge_obj(M, ys)
 
     # White-water ribbons along narrow bends and rapids.
     y = -506.0
@@ -1165,17 +1304,22 @@ def _falls_cliff_obj(matl, dx, dy):
             y = dy + yoff + amp * (0.16 * math.sin(x * 0.9 + r * 1.3)
                                    + 0.10 * math.sin(x * 2.1 - r * 0.7))
             verts.append((x, y, z))
-    faces = []
+    faces, uvs = [], []
     nc = len(xs)
-    for r in range(len(rows) - 1):
+    nr = len(rows)
+    for r in range(nr):
+        for i in range(nc):
+            uvs.append((i / float(nc - 1), r / float(nr - 1)))
+    for r in range(nr - 1):
         for i in range(nc - 1):
             a = r * nc + i
             faces.append((a, a + 1, a + nc + 1, a + nc))
-    return _mesh_obj("valley_falls_cliff", verts, faces, [matl], shadow=False)
+    return _mesh_obj("valley_falls_cliff", verts, faces, [matl], uvs=uvs,
+                     smooth=True, shadow=False)
 
 
 def _curtain_obj(name, matl, dx, dy, top_z, bot_z, y_top, y_bot, half_top, half_bot,
-                 nu=10, nv=6, y_off=0.0, ripple=0.06, smooth=True):
+                 nu=16, nv=10, y_off=0.0, ripple=0.06, smooth=True, curve=0.35):
     verts, uvs, faces = [], [], []
     for r in range(nv + 1):
         t = r / float(nv)
@@ -1185,7 +1329,8 @@ def _curtain_obj(name, matl, dx, dy, top_z, bot_z, y_top, y_bot, half_top, half_
         for i in range(nu + 1):
             u = i / float(nu)
             x = dx - hw + 2.0 * hw * u
-            yy = y + ripple * math.sin(u * math.pi * 3.0 + t * 4.0) * t
+            yy = (y + ripple * math.sin(u * math.pi * 3.0 + t * 4.0) * t
+                  - curve * (1.0 - (2.0 * u - 1.0) ** 2))
             verts.append((x, yy, z))
             uvs.append((u, t))
     for r in range(nv):
@@ -1205,13 +1350,13 @@ def _build_devis_falls(B, Bw, M, rocks):
     # curved translucent rushing curtain + inner opaque milky core
     _curtain_obj("valley_falls_sheet_a", M["waterfall"], dx, dy,
                  top_z=3.78, bot_z=0.10, y_top=3.82, y_bot=1.95,
-                 half_top=3.65, half_bot=3.15, nu=10, nv=6, y_off=0.0, ripple=0.07)
+                 half_top=3.65, half_bot=3.15, nu=18, nv=11, y_off=0.0, ripple=0.07)
     _curtain_obj("valley_falls_sheet_b", M["waterfall"], dx, dy,
                  top_z=3.70, bot_z=0.16, y_top=3.70, y_bot=1.88,
-                 half_top=3.25, half_bot=2.70, nu=8, nv=5, y_off=0.05, ripple=0.05)
+                 half_top=3.25, half_bot=2.70, nu=14, nv=8, y_off=0.05, ripple=0.05)
     _curtain_obj("valley_falls_core", M["fall"], dx, dy,
                  top_z=3.66, bot_z=0.14, y_top=3.92, y_bot=2.12,
-                 half_top=3.0, half_bot=2.45, nu=8, nv=5, y_off=0.02, ripple=0.03,
+                 half_top=3.0, half_bot=2.45, nu=14, nv=8, y_off=0.02, ripple=0.03,
                  smooth=True)
 
     # rim foam lip + plunge foam
@@ -1225,10 +1370,9 @@ def _build_devis_falls(B, Bw, M, rocks):
             (-6.9, 3.9, 3.2, 2.8, 4.3), (6.9, 3.6, 3.3, 2.9, 4.5),
             (-6.7, -3.2, 2.8, 2.5, 2.7), (6.8, -2.9, 2.7, 2.4, 2.5),
             (-5.6, 1.0, 2.2, 2.0, 1.8), (5.8, 1.2, 2.1, 1.9, 1.7))):
-        s = h / 1.78
         _place_mesh(rocks[i % len(rocks)], "valley_falls_rock_%d" % i,
                     dx + ox, dy + oy, 0.02 + 0.5 * h,
-                    scale=(rx / 1.38, ry / 1.30, s), yaw=29.0 * i + 11.0)
+                    scale=(rx / 1.1, ry / 1.1, h / 2.0), yaw=29.0 * i + 11.0)
 
     # layered rising mist cards (BLENDED, soft edge fade, lifelib steam) + drift veils
     for i, (ox, oy, z0, w, h) in enumerate((
@@ -1281,19 +1425,20 @@ def _build_devis_falls(B, Bw, M, rocks):
 
 # ------------------------------------------------------------------ Gupteshwor Cave
 
-def _cave_hill_obj(matl, gx, gy, rx=11.5, ry=8.2, h=10.5, rings=7, seg=24):
-    verts = [(gx + 0.35, gy + 0.15, 0.03 + h * 1.02)]
-    for r in range(1, rings + 1):
-        phi = (math.pi * 0.5) * r / rings
+def _cave_hill_obj(matl, gx, gy, rx=11.5, ry=8.2, h=10.5, rings=12, seg=36):
+    verts = [(gx + 0.32, gy + 0.14, 0.03 + h * 1.012)]
+    phi0 = 0.12
+    for r in range(rings):
+        phi = phi0 + (math.pi * 0.5 - phi0) * r / (rings - 1)
         sp, cp = math.sin(phi), math.cos(phi)
         for i in range(seg):
             th = 2.0 * math.pi * i / seg
-            rad = 1.0 + sp * (0.085 * math.sin(3.0 * th + r * 0.85)
-                              + 0.050 * math.cos(5.0 * th - r * 1.3)) \
-                + 0.035 * math.sin(4.0 * th + 1.2)
+            rad = 1.0 + sp * (0.075 * math.sin(3.0 * th + r * 0.85 + 0.4)
+                              + 0.045 * math.cos(5.0 * th - r * 1.3)) \
+                + 0.030 * math.sin(4.0 * th + 1.2)
             x = gx + rx * sp * rad * math.cos(th)
             y = gy + ry * sp * rad * math.sin(th)
-            z = 0.03 + (h - 0.03) * (cp ** 0.92) * (1.0 + 0.035 * math.sin(r * 1.9 + i))
+            z = 0.03 + (h - 0.03) * (cp ** 0.92) * (1.0 + 0.012 * math.sin(r * 1.9 + i))
             verts.append((x, y, max(0.03, z)))
     faces = []
     for i in range(seg):
@@ -1304,7 +1449,32 @@ def _cave_hill_obj(matl, gx, gy, rx=11.5, ry=8.2, h=10.5, rings=7, seg=24):
         for i in range(seg):
             j = (i + 1) % seg
             faces.append((a0 + i, b0 + i, b0 + j, a0 + j))
-    return _mesh_obj("valley_cave_hill", verts, faces, [matl], shadow=False)
+    ob = _mesh_obj("valley_cave_hill", verts, faces, [matl], smooth=True, shadow=False)
+    me = ob.data
+    uvl = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        angs = []
+        for vi in poly.vertices:
+            if vi == 0:
+                angs.append(None)
+            else:
+                angs.append(math.atan2(verts[vi][1] - gy, verts[vi][0] - gx))
+        known = [a for a in angs if a is not None]
+        ref = known[0] if known else 0.0
+        for k, a in enumerate(angs):
+            if a is not None:
+                while a - ref > math.pi:
+                    a -= 2.0 * math.pi
+                while a - ref < -math.pi:
+                    a += 2.0 * math.pi
+                angs[k] = a
+        mean = sum(a for a in angs if a is not None) / max(1, len(known))
+        for li, vi, a in zip(poly.loop_indices, poly.vertices, angs):
+            u = 0.5 + (mean if a is None else a) / (2.0 * math.pi)
+            v = min(1.0, max(0.0, (verts[vi][2] - 0.03) / h))
+            uvl.data[li].uv = (u, v)
+    me.update()
+    return ob
 
 
 def _arch_facade_mesh(matl, cx, y, z0, half_w, spring_z, top_z, arch_r, n_arc=12):
@@ -1496,7 +1666,7 @@ def build(M):
     mats = _ensure_materials(M)
     B = Batch("valley_seti")
     Bw = Batch("valley_seti_water")
-    rocks = [_rock_mesh("valley_gorge_rock_%d" % i, mats["cliff"], i + 1.0, seg=9, rings=4)
+    rocks = [_rock_mesh("valley_gorge_rock_%d" % i, mats["cliff"], i + 1.0, seg=16, rings=8)
              for i in range(3)]
     _build_canyon(B, M, rocks)
     _build_river(Bw, M, rocks)
