@@ -257,6 +257,7 @@ def _mk_cliff(m, base, moss_top):
     _set_b(b, ("Specular IOR Level", "Specular"), 0.32)
     _set_b(b, ("Metallic",), 0.0)
     _bump(nt, Lk, b, n2.outputs["Fac"], 0.42, 0.055)
+    K.apply_displacement(m, n1.outputs["Fac"], scale=0.75, midlevel=0.42)
     return m
 
 
@@ -667,7 +668,7 @@ def _mesh_obj(name, verts, faces, mats, uvs=None, smooth=False, shadow=False):
     return _link_mesh(ob, shadow=shadow)
 
 
-def _rock_mesh(name, mat_, seed, seg=16, rings=8):
+def _rock_mesh(name, mat_, seed, seg=24, rings=10):
     """Smooth noise-displaced boulder mesh (shared datablock), roughly unit radius."""
     verts = [(0.0, 0.0, 1.0)]
     ring_v = []
@@ -1666,7 +1667,7 @@ def build(M):
     mats = _ensure_materials(M)
     B = Batch("valley_seti")
     Bw = Batch("valley_seti_water")
-    rocks = [_rock_mesh("valley_gorge_rock_%d" % i, mats["cliff"], i + 1.0, seg=16, rings=8)
+    rocks = [_rock_mesh("valley_gorge_rock_%d" % i, mats["cliff"], i + 1.0, seg=24, rings=10)
              for i in range(3)]
     _build_canyon(B, M, rocks)
     _build_river(Bw, M, rocks)

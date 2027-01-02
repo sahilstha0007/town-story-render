@@ -194,3 +194,59 @@ def in_river(x, y, pad=RIVER_BANK_W + 4.0):
     if y < RIVER_Y0 or y > RIVER_Y1:
         return False
     return abs(x - river_x(y)) <= (river_half(y) + pad)
+
+def subdivide_face(pts, target=0.6, max_n=24):
+    """Split a quad/triangle face into smaller faces with edges <= ~target (pure Python)."""
+    n = len(pts)
+    if n == 4:
+        p0, p1, p2, p3 = pts
+
+        def dist(a, b):
+            return math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
+
+        def lerp(a, b, t):
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t,
+                    a[2] + (b[2] - a[2]) * t)
+
+        nu = max(1, min(max_n, int(math.ceil(max(dist(p0, p1), dist(p3, p2)) / target))))
+        nv = max(1, min(max_n, int(math.ceil(max(dist(p0, p3), dist(p1, p2)) / target))))
+        if nu == 1 and nv == 1:
+            return [list(pts)]
+        grid = []
+        for i in range(nu + 1):
+            a, b = lerp(p0, p1, i / nu), lerp(p3, p2, i / nu)
+            grid.append([lerp(a, b, j / nv) for j in range(nv + 1)])
+        out = []
+        for i in range(nu):
+            gi, gi1 = grid[i], grid[i + 1]
+            for j in range(nv):
+                out.append([gi[j], gi1[j], gi1[j + 1], gi[j + 1]])
+        return out
+    if n == 3:
+        p0, p1, p2 = pts
+
+        def dist(a, b):
+            return math.sqrt(sum((a[i] - b[i]) ** 2 for i in range(3)))
+
+        nseg = max(1, min(max_n, int(math.ceil(
+            max(dist(p0, p1), dist(p1, p2), dist(p2, p0)) / target))))
+        if nseg == 1:
+            return [list(pts)]
+        cache = {}
+
+        def P(i, j):
+            key = (i, j)
+            if key not in cache:
+                u, v = i / nseg, j / nseg
+                cache[key] = tuple(p0[k] + (p1[k] - p0[k]) * u + (p2[k] - p0[k]) * v
+                                   for k in range(3))
+            return cache[key]
+
+        out = []
+        for i in range(nseg):
+            for j in range(nseg - i):
+                out.append([P(i, j), P(i + 1, j), P(i, j + 1)])
+                if i + j < nseg - 1:
+                    out.append([P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)])
+        return out
+    return [list(pts)]

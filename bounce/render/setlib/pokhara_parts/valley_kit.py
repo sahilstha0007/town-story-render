@@ -16,6 +16,33 @@ def _mk(cache, name, col, rough=0.90, spec=0.10, emit=0.0):
     return cache[name]
 
 
+def apply_displacement(mat, height, scale=0.2, midlevel=0.5, method="BOTH"):
+    """Wire a height socket/value into Material Output Displacement (true EEVEE/Cycles displacement)."""
+    if mat is None or not mat.use_nodes:
+        return mat
+    nt = mat.node_tree
+    out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+    if out is None or "Displacement" not in out.inputs:
+        return mat
+    d = nt.nodes.new("ShaderNodeDisplacement")
+    d.name = "ValleyDisplacement"
+    if isinstance(height, (int, float)):
+        d.inputs["Height"].default_value = height
+    else:
+        nt.links.new(height, d.inputs["Height"])
+    d.inputs["Midlevel"].default_value = midlevel
+    d.inputs["Scale"].default_value = scale
+    nt.links.new(d.outputs["Displacement"], out.inputs["Displacement"])
+    try:
+        mat.displacement_method = method
+    except Exception:
+        try:
+            mat.cycles.displacement_method = method
+        except Exception:
+            pass
+    return mat
+
+
 def make_materials():
     """Return the raw-blocky zone material dictionary (unique valley_* names)."""
     c = {}

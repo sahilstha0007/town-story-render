@@ -299,6 +299,11 @@ def _upgrade_roof_tiles(m, pal, moss):
     hs.inputs["Saturation"].default_value = 1.0
     nt.links.new(res, hs.inputs["Color"])
     nt.links.new(hs.outputs["Color"], bsdf.inputs["Base Color"])
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    nt.links.new(vor.outputs["Distance"], inv.inputs[1])
+    K.apply_displacement(m, inv.outputs[0], scale=0.25, midlevel=0.45)
     m["_vc_roofvar"] = 1
     return m
 
@@ -349,6 +354,11 @@ def _upgrade_peeling(m, under="#9d907c", under2="#786d5d", edge="#6d6354"):
     res = _vc_mix(nt, paint, ucol, peel)
     res = _vc_mix(nt, res, hexcol(edge), edgef2.outputs[0])
     nt.links.new(res, bsdf.inputs["Base Color"])
+    invp = nt.nodes.new("ShaderNodeMath")
+    invp.operation = "SUBTRACT"
+    invp.inputs[0].default_value = 1.0
+    nt.links.new(peel, invp.inputs[1])
+    K.apply_displacement(m, invp.outputs[0], scale=0.06, midlevel=1.0)
     m["_vc_peel"] = 1
     return m
 
@@ -607,6 +617,33 @@ def _freeze(name, b):
             t._fidx.append(mi)
             t._fuvs.append(t._face_box_uvs([t._verts[o + i] for i in f]))
     _normalize_window_uvs(t)
+    _tessellate(t)
+    return t
+
+
+def _tessellate(t):
+    """Tessellate displaced roof/plaster template faces so EEVEE true displacement has vertices."""
+    if not any(m.get("_vc_roofvar") or m.get("_vc_peel") for m in t._mats):
+        return t
+    verts, faces, fidx, fuvs = [], [], [], []
+    for fi, f in enumerate(t._faces):
+        mi = t._fidx[fi]
+        m = t._mats[mi]
+        target = 0.65 if m.get("_vc_roofvar") else (0.5 if m.get("_vc_peel") else None)
+        if target is None or len(f) not in (3, 4):
+            o = len(verts)
+            verts.extend(t._verts[i] for i in f)
+            faces.append(tuple(o + k for k in range(len(f))))
+            fidx.append(mi)
+            fuvs.append(t._fuvs[fi])
+            continue
+        for sp in L.subdivide_face([t._verts[i] for i in f], target):
+            o = len(verts)
+            verts.extend(sp)
+            faces.append(tuple(o + k for k in range(len(sp))))
+            fidx.append(mi)
+            fuvs.append(t._face_box_uvs(sp))
+    t._verts, t._faces, t._fidx, t._fuvs = verts, faces, fidx, fuvs
     return t
 
 
@@ -683,6 +720,7 @@ def _modern_template(name, wall, floors, w, d, seed, C, awn):
     t.box((0, d * 0.5 + 0.09, 0.40 + 2.95), (w * 0.42, 0.08, 0.55), C["canvas_w"])
     t.box((0, d * 0.5 + 0.12, 0.40 + 2.95), (w * 0.30, 0.06, 0.12), C["darkwood"])
     _normalize_window_uvs(t)
+    _tessellate(t)
     return t
 
 
@@ -736,6 +774,7 @@ def _civic_template(C):
     t.box((-w * 0.5 - 1.2, -d * 0.5 + 1.0, 3.2), (0.12, 0.12, 6.4), C["steel"])
     t.box((-w * 0.5 - 0.55, -d * 0.5 + 1.0, 5.9), (1.35, 0.06, 0.85), C["flag_red"])
     _normalize_window_uvs(t)
+    _tessellate(t)
     return t
 
 

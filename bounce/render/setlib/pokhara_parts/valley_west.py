@@ -25,8 +25,8 @@ _TAU = 2.0 * math.pi
 # ------------------------------------------------------------------ pure-Python layout & terrain
 
 SKIRT_Z = -2.2
-HILL_RINGS = 10
-HILL_SEG = 32
+HILL_RINGS = 56
+HILL_SEG = 112
 
 # Deterministic value-noise + ridged multi-octave fbm (no bpy, no random state).
 def _hash2(ix, iy, seed):
@@ -508,6 +508,9 @@ def _materials(M):
         bn = PM._noise(nt, scale=0.35, detail=3.0, rough=0.6, loc=(1.1, 2.3, 0.4))
         PM._to_normal(nt, b, bn.outputs["Fac"], 0.85, 0.45)
         PM._rough_var(nt, b, 0.82, 0.98, scale=0.4)
+        dn = PM._noise(nt, scale=0.16, detail=5.0, rough=0.62, loc=(3.1, 5.7, 0.9))
+        from . import valley_kit as _vk
+        _vk.apply_displacement(m, dn.outputs["Fac"], scale=0.9, midlevel=0.30)
         return m
 
     D = {

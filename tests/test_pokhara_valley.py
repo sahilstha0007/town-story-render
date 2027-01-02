@@ -137,5 +137,32 @@ class TestPokharaValleyLayout(unittest.TestCase):
             self.assertLessEqual(y1, ey1, name)
 
 
+    def test_displacement_face_subdivision(self):
+        quad = [(0.0, 0.0, 0.0), (2.0, 0.0, 0.0), (2.0, 2.0, 0.0), (0.0, 2.0, 0.0)]
+        subs = L.subdivide_face(quad, 1.0)
+        self.assertEqual(len(subs), 4)
+        self.assertTrue(all(len(f) == 4 for f in subs))
+        def poly_area(f):
+            a = 0.0
+            for k in range(1, len(f) - 1):
+                a += abs((f[k][0] - f[0][0]) * (f[k + 1][1] - f[0][1])
+                         - (f[k + 1][0] - f[0][0]) * (f[k][1] - f[0][1])) * 0.5
+            return a
+
+        area = sum(poly_area(f) for f in subs)
+        self.assertAlmostEqual(area, 4.0)
+        self.assertEqual(L.subdivide_face(quad, 5.0), [quad])
+        tri = [(0.0, 0.0, 0.0), (3.0, 0.0, 0.0), (0.0, 3.0, 0.0)]
+        tsubs = L.subdivide_face(tri, 1.6)
+        self.assertEqual(len(tsubs), 9)
+        self.assertTrue(all(len(f) == 3 for f in tsubs))
+        tarea = sum(poly_area(f) for f in tsubs)
+        self.assertAlmostEqual(tarea, 4.5)
+        for f in tsubs:
+            for k in range(3):
+                a, b = f[k], f[(k + 1) % 3]
+                self.assertLessEqual(math.dist(a, b), 1.6 + 1e-6)
+
+
 if __name__ == "__main__":
     unittest.main()
